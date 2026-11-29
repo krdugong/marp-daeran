@@ -821,6 +821,8 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-si
 @media(min-width:720px){.mixMap{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:479px){.dvRow{grid-template-columns:minmax(84px,38%) 1fr 1fr}.dvName{font-size:12px}}
 @media(max-width:719px){.rankTbl th:last-child,.rankTbl td:last-child{display:none}.rankTbl td,.rankTbl th{padding:10px 8px;font-size:13px}}
+.gdTbl td{vertical-align:top}
+@media(max-width:719px){.gdTbl thead{display:none}.gdTbl,.gdTbl tbody,.gdTbl tr,.gdTbl td{display:block;width:auto}.gdTbl tr{padding:12px 0;border-bottom:1px solid rgba(0,0,0,.08)}.gdTbl td{padding:2px 0;border:0;white-space:normal}.gdTbl td[data-h]::before{content:attr(data-h) "  ";color:var(--muted);font-size:12px}}
 .rvRare{margin-top:14px}
 .rvRare summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0}
 .rvNote{font-size:13px;color:var(--muted);margin-top:14px}
@@ -1235,6 +1237,7 @@ const ratePriceRows = (list, rate, label) => `<table class="pt">
 <thead><tr><th>제품</th><th class="n">표시가</th><th class="n">${label}<br><small>코드 ${rate}%</small></th></tr></thead>
 <tbody>${list.map(p => `<tr><td><a href="${esc(affTo(p.url, p))}" target="_blank" rel="sponsored nofollow noopener"${primary ? ` data-copy="${b64(primary.code)}" data-label="${esc(nameOf(primary))}"` : ''}>${esc(p.name)} <b>${esc(p.size)}</b></a></td><td class="n muted">${won(p.price)}</td><td class="n hot">${won(p.price * (1 - rate / 100))}</td></tr>`).join('')}</tbody>
 </table>`;
+const GUIDE_PAGES = fs.existsSync(path.join(ROOT, 'data/guides.json')) ? (readJson('data/guides.json').pages || []) : [];
 function page({ file, title, desc, heroHtml, restHtml, ld = [], lastmod = last.date, priority = 0.8, changefreq = 'weekly', current, extraScript = '', keywords = [], noindex = false, pageType = 'WebPage', utilHtml = null, stickyHtml = sticky }) {
   const url = urlOf(file);
   const kw = [...new Set([...keywords, ...(/^iherb/.test(file) ? IH_BASE_KW : BASE_KW)])].join(',');
@@ -1533,14 +1536,14 @@ const CODE_FAQ = [
 
 page({
   file: 'code.html', priority: 0.9, changefreq: 'daily', current: 'code.html',
-  title: `마이프로틴 할인코드 ${M(curYm)}월 최신 ${pName ? `${primary.rate}%` : ''} (${Y(curYm)}) | ${pName && pName !== '히든코드' ? `${pName} · ` : ''}히든코드 · 중복 적용 · 추천인`,
-  keywords: ['마이프로틴 할인코드 중복', '마이프로틴 할인코드 모음', '마이프로틴 추천인 코드', '마이프로틴 추천인 입력', '마이프로틴 추천코드', '마이프로틴 쇼핑지원금', `마이프로틴 할인 ${M(curYm)}월`, `마이프로틴 ${M(curYm)}월 할인코드`],
-  desc: `${M(curYm)}월 마이프로틴 할인코드 정리. ${pName ? `${pName} ${primary.rate}%` : ''}${official ? `, 공식 코드 ${official.code} ${official.rate}%` : ''}${db.referral ? `, 추천인 코드 ${db.referral}` : ''}. 숨은 할인까지 합치면 ${pct(last.eff)}. ${dot(last.date)} 업데이트.`,
+  title: `마이프로틴 할인코드 모음 ${M(curYm)}월 최신 ${pName ? `${primary.rate}%` : ''} (${Y(curYm)}) | ${pName && pName !== '히든코드' ? `${pName} · ` : ''}히든코드 · 중복 적용 · 추천인`,
+  keywords: ['마이프로틴 할인코드 모음', '마이프로틴 할인코드 중복', '마프 할인코드', '마프 할인 코드', `마이프로틴 할인코드 ${M(curYm)}월`, '마이프로틴 추천인 코드', '마이프로틴 추천인 입력', '마이프로틴 추천코드', '마이프로틴 쇼핑지원금', `마이프로틴 할인 ${M(curYm)}월`, `마이프로틴 ${M(curYm)}월 할인코드`],
+  desc: `${M(curYm)}월 마이프로틴 할인코드 모음(마프 할인코드). ${pName ? `${pName} ${primary.rate}%` : ''}${official ? `, 공식 코드 ${official.code} ${official.rate}%` : ''}${db.referral ? `, 추천인 코드 ${db.referral}` : ''}. 숨은 할인까지 합치면 ${pct(last.eff)}. ${dot(last.date)} 업데이트.`,
   ld: [crumbs([['홈', 'index.html'], ['마이프로틴 할인코드', 'code.html']]), faqLd(CODE_FAQ)],
   heroHtml: `
 <div class="hero">
 <p class="updated">${dot(last.date)} 업데이트 · 매일 확인</p>
-<h1>마이프로틴 할인코드 ${M(curYm)}월</h1>
+<h1>마이프로틴 할인코드 모음 ${M(curYm)}월</h1>
 <p class="lede answer">오늘 쓸 코드는 ${pName || '할인코드'} <b>${last.base}%</b>입니다.${official && extraOf(primary) ? ` 공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높습니다.` : ''} 한 주문에 코드는 하나만 들어갑니다.</p>
 ${heroCta}
 ${dealLine}
@@ -1715,6 +1718,48 @@ ${kakaoBox}
 
 // ── 맛 추천 페이지 (키워드: 마이프로틴 맛 추천, 맛 순위, 맛 종류) ──
 const TASTE = fs.existsSync(path.join(ROOT, 'data/taste.json')) ? readJson('data/taste.json') : null;
+// ── 맛 안내 페이지 (data/guides.json: 클리어웨이 맛 추천, 내추럴 차이 등 네이버 유입 검색어에 답하는 글) ──
+for (const g of GUIDE_PAGES) {
+  const secHtml = (g.sections || []).map(sec => `<section class="full">
+<h2>${esc(sec.h2)}</h2>
+${sec.p ? `<p class="lede">${esc(sec.p)}</p>` : ''}
+${sec.table ? `<table class="gdTbl">
+<thead><tr>${sec.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+<tbody>${sec.table.rows.map(r => `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="nw"' : ` data-h="${esc(sec.table.head[i] || '')}"`}>${i === 0 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+</table>` : ''}
+${sec.list ? `<ul>${sec.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+</section>`).join('\n');
+  page({
+    file: g.file, priority: 0.8, current: 'taste.html', lastmod: g.updated || last.date,
+    title: g.title, desc: g.desc, keywords: g.keywords || [],
+    ld: [crumbs([['홈', 'index.html'], ['마이프로틴 맛 추천', 'taste.html'], [g.crumb || g.h1, g.file]]), faqLd(g.faq || [])],
+    heroHtml: `
+<div class="hero">
+<div class="heroMain">
+<h1>${esc(g.h1)}</h1>
+<p class="updated">${dot(g.updated || last.date)} 기준</p>
+<p class="lede answer">${esc(g.lede)}</p>
+${heroCta}
+</div>
+</div>`,
+    restHtml: `
+${secHtml}
+
+${(g.faq || []).length ? `<section class="full">
+<h2>자주 묻는 질문</h2>
+${faqHtml(g.faq)}
+</section>` : ''}
+
+<section>
+<h2>같이 보면 좋은 페이지</h2>
+${(g.links || []).map(([href, label]) => `<a class="cta ghost" href="./${esc(href)}">${esc(label)}</a>`).join('\n')}
+${GUIDE_PAGES.filter(o => o !== g).map(o => `<a class="cta ghost" href="./${esc(o.file)}">${esc(o.h1)}</a>`).join('\n')}
+</section>
+
+${kakaoBox}
+`,
+  });
+}
 if (TASTE) {
   const tiers = (TASTE.tiers || []).filter(t => t.flavors && t.flavors.length);
   const tieredNames = new Set(tiers.flatMap(t => t.flavors.map(f => f.name)));
@@ -1731,8 +1776,9 @@ if (TASTE) {
   const rareReviews = allReviews.filter(r => (r.mentions ?? 0) < 2);
   const rvTotals = { posts: allReviews.reduce((n, r) => n + (r.mentions ?? 0), 0), comments: allReviews.reduce((n, r) => n + (r.fromComments ?? 0), 0) };
   const stars = n => n == null ? '' : '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
-  const reviewHtml = reviews.map(r => `<li class="rv${r.beginner ? ' bg' : ''}">
-  <div class="rvHead"><span class="fn">${esc(r.flavor)}</span>${r.product ? `<span class="fp">${esc(r.product)}</span>` : ''}${r.score != null ? `<span class="rvScore" title="${r.score}점">${stars(r.score)} <b>${r.score}</b></span>` : ''}</div>
+  const fid = r => 'f-' + `${r.product || ''}-${r.flavor}`.replace(/[^0-9A-Za-z가-힣]+/g, '-').replace(/^-|-$/g, '');
+  const reviewHtml = reviews.map(r => `<li class="rv${r.beginner ? ' bg' : ''}" id="${esc(fid(r))}">
+  <div class="rvHead"><span class="fn">${esc(r.flavor)}</span>${r.product ? `<span class="fp">${esc(r.product)}${r.gone ? ' · 지금 목록에 없음' : ''}</span>` : ''}${r.score != null ? `<span class="rvScore" title="${r.score}점">${stars(r.score)} <b>${r.score}</b></span>` : ''}</div>
   ${r.summary ? `<p class="rvSum">${esc(r.summary)}</p>` : ''}
   <p class="rvMeta">${r.mentions ? `의견 ${r.mentions}건${r.fromComments ? `(댓글 ${r.fromComments})` : ''} · ` : ''}${r.good != null ? `긍정 ${r.good}${r.bad != null ? ` / 부정 ${r.bad}` : ''} · ` : ''}${r.mix && r.mix !== '모름' ? `${esc(r.mix)}에 타기` : ''}${r.beginner ? ' · 입문 추천' : ''}</p>
   ${(r.pros || []).length || (r.cons || []).length ? `<div class="rvPc">${(r.pros || []).map(x => `<span class="pro">+ ${esc(x)}</span>`).join('')}${(r.cons || []).map(x => `<span class="con">− ${esc(x)}</span>`).join('')}</div>` : ''}
@@ -1746,17 +1792,17 @@ if (TASTE) {
   const dvChart = ranked.length ? `<figure class="dv" role="img" aria-label="맛별 추천·비추 의견 수">
 <figcaption><span class="lg"><i class="g"></i>추천</span><span class="lg"><i class="b"></i>비추</span><span class="lgNote">의견 3건 이상인 맛 · 추천이 비추보다 많은 순</span></figcaption>
 ${ranked.map((r, i) => `<div class="dvRow${r.beginner ? ' bg' : ''}" title="${esc(r.flavor)} · 추천 ${r.good ?? 0} / 비추 ${r.bad ?? 0} / 의견 ${r.mentions}">
-  <span class="dvName"><b>${i + 1}</b>${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small>${esc(r.product)}</small>` : ''}</span>
+  <span class="dvName"><b>${i + 1}</b>${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small>${esc(r.product)}</small>` : ''}${r.gone ? '<small>목록에 없음</small>' : ''}</span>
   <span class="dvL">${r.bad ? `<i style="width:${Math.max(6, (r.bad / dvMax) * 100)}%"></i><em>${r.bad}</em>` : ''}</span>
   <span class="dvR">${r.good ? `<i style="width:${Math.max(6, (r.good / dvMax) * 100)}%"></i><em>${r.good}</em>` : ''}</span>
 </div>`).join('')}
 </figure>` : '';
-  const mixGroups = [['물', '물에 타도 괜찮은 맛'], ['둘 다', '물·우유 다 되는 맛'], ['우유', '우유에 타야 사는 맛']].map(([k, label]) => [label, ranked.filter(r => r.mix === k && net(r) > 0)]).filter(([, l]) => l.length);
+  const mixGroups = [['물', '물에 타도 괜찮은 맛'], ['둘 다', '물·우유 다 되는 맛'], ['우유', '우유에 타야 사는 맛']].map(([k, label]) => [label, ranked.filter(r => r.mix === k && net(r) > 0 && !r.gone)]).filter(([, l]) => l.length);
   const mixDiagram = mixGroups.length ? `<div class="mixMap">${mixGroups.map(([label, list]) => `<div class="mixCol"><h3>${label}</h3><ul>${list.map(r => `<li${r.beginner ? ' class="bg"' : ''}>${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small>${esc(r.product)}</small>` : ''}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
   const rankTop = ranked.filter(r => net(r) > 0), rankBottom = [...ranked].filter(r => net(r) <= 0).reverse();
   const rankTable = ranked.length ? `<table class="rankTbl">
 <thead><tr><th>순위</th><th>맛</th><th class="n">추천</th><th class="n">비추</th><th class="n">의견</th><th class="n">점수</th><th>타기</th><th>한 줄</th></tr></thead>
-<tbody>${ranked.map((r, i) => `<tr${net(r) <= 0 ? ' class="low"' : r.beginner ? ' class="bg"' : ''}><td class="n"><b>${i + 1}</b></td><td class="nw">${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small> ${esc(r.product)}</small>` : ''}</td><td class="n">${r.good ?? 0}</td><td class="n">${r.bad ?? 0}</td><td class="n">${r.mentions}</td><td class="n">${r.score ?? '-'}</td><td class="nw">${r.mix && r.mix !== '모름' ? esc(r.mix) : '-'}</td><td>${esc(r.summary || '')}</td></tr>`).join('')}</tbody>
+<tbody>${ranked.map((r, i) => `<tr${net(r) <= 0 ? ' class="low"' : r.beginner ? ' class="bg"' : ''}><td class="n"><b>${i + 1}</b></td><td class="nw">${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small> ${esc(r.product)}</small>` : ''}${r.gone ? '<small> · 지금 목록에 없음</small>' : ''}</td><td class="n">${r.good ?? 0}</td><td class="n">${r.bad ?? 0}</td><td class="n">${r.mentions}</td><td class="n">${r.score ?? '-'}</td><td class="nw">${r.mix && r.mix !== '모름' ? esc(r.mix) : '-'}</td><td>${esc(r.summary || '')}</td></tr>`).join('')}</tbody>
 </table>` : '';
   const chartSection = ranked.length ? `<section class="full">
 <h2>한눈에 보는 추천 vs 비추</h2>
@@ -1785,11 +1831,11 @@ ${mixDiagram}
   ];
   page({
     file: 'taste.html', priority: 0.8, current: 'taste.html', lastmod: TASTE.updated || last.date,
-    title: `마이프로틴 맛 추천 ${Y(curYm)} | 6천만원 먹고 만든 등급표 + 후기 ${rvTotals.posts || ''}건 (임팩트웨이·클리어웨이)`,
-    desc: `마이프로틴 맛 추천. 실패 없는 S등급부터 피해야 할 맛까지 등급표로 정리하고, 블로그·카페·디시·유튜브 댓글 후기를 맛별로 모았습니다. 임팩트웨이·아이솔레이트·클리어웨이 맛 종류와 물·우유 궁합. 6천만 원 넘게 사 먹은 마프대란알리미 기준.`,
-    keywords: [...new Set(['마이프로틴 맛 추천', '마이프로틴 맛 종류', '마이프로틴 맛 후기', '마이프로틴 맛 비교', '마이프로틴 추천 맛', '임팩트웨이 맛 추천', '클리어웨이 맛 추천', '마이프로틴 wpi 맛 추천', '마이프로틴 맛 추천 디시', ...KW_EXTRA])].slice(0, 30),
+    title: `마이프로틴 맛 추천 ${Y(curYm)} (마프 맛 추천) | 6천만원 먹고 만든 등급표 + 후기 ${rvTotals.posts || ''}건 (임팩트웨이·클리어웨이)`,
+    desc: `마이프로틴 맛 추천. 실패 없는 S등급부터 피해야 할 맛까지 등급표로 정리하고, 블로그·카페·디시·구매 리뷰 후기를 맛별로 모았습니다. 임팩트웨이·아이솔레이트·클리어웨이 맛 종류와 물·우유 궁합. 6천만 원 넘게 사 먹은 마프대란알리미 기준.`,
+    keywords: [...new Set(['마이프로틴 맛 추천', '마프 맛 추천', '마이프로틴 맛 종류', '마이프로틴 맛 후기', '마이프로틴 맛 추천 디시', '마이프로틴 맛 비교', '마이프로틴 추천 맛', '임팩트웨이 맛 추천', '클리어웨이 맛 추천', '마이프로틴 wpi 맛 추천', '마이프로틴 맛 추천 디시', ...KW_EXTRA])].slice(0, 30),
     ld: [crumbs([['홈', 'index.html'], ['마이프로틴 맛 추천', 'taste.html']]), faqLd(TASTE_FAQ),
-      ...(TASTE.video ? [{ '@type': 'VideoObject', name: '마이프로틴 맛 추천 : 6천만원 쓰고 만들어본 마프 맛 등급표', description: '마프대란알리미가 마이프로틴을 6천만 원 넘게 사 먹으며 정리한 맛 등급표(S·A·B·F) 영상입니다. 임팩트웨이 프로틴 맛별 추천과 피해야 할 맛을 정리했습니다.', thumbnailUrl: `https://i.ytimg.com/vi/${TASTE.video}/hqdefault.jpg`, uploadDate: '2026-03-22', embedUrl: `https://www.youtube.com/embed/${TASTE.video}`, contentUrl: ytWatch(TASTE.video) }] : [])],
+      ...(TASTE.video ? [{ '@type': 'VideoObject', name: TASTE.videoTitle || '마이프로틴 맛 추천 : 6천만원 쓰고 만들어본 마프 맛 등급표', description: TASTE.videoDesc || '마프대란알리미가 마이프로틴을 6천만 원 넘게 사 먹으며 정리한 맛 등급표(S·A·B·F) 영상입니다. 임팩트웨이 프로틴 맛별 추천과 피해야 할 맛을 정리했습니다.', thumbnailUrl: `https://i.ytimg.com/vi/${TASTE.video}/hqdefault.jpg`, uploadDate: TASTE.videoDate || '2026-03-22', embedUrl: `https://www.youtube.com/embed/${TASTE.video}`, contentUrl: ytWatch(TASTE.video) }] : [])],
     heroHtml: `
 <div class="hero">
 <div class="heroMain">
@@ -1837,8 +1883,13 @@ ${chartSection}
 ${ranked.length ? `<p class="lede" style="margin-top:-6px"><a href="./taste-rank.html">전체 순위표와 피해야 할 맛은 맛 순위 페이지에서 →</a></p>` : ''}
 
 ${reviews.length ? `<section class="full">
+<h2>맛 이름으로 바로 가기</h2>
+<p class="lede">궁금한 맛을 누르면 그 맛 후기로 내려갑니다.</p>
+<p class="ihMore">${reviews.map(r => `<a href="#${esc(fid(r))}">${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? ` (${esc(r.product)})` : ''}</a>`).join('')}</p>
+</section>
+<section class="full">
 <h2>맛별 커뮤니티 평가</h2>
-<p class="lede">네이버 블로그·카페, 디시 보충제갤, 유튜브에 올라온 글과 댓글에서 맛 이름이 나온 의견 ${rvTotals.posts}건(댓글 ${rvTotals.comments}건)을 맛별로 모았습니다.${TASTE.checked ? ` ${dot(TASTE.checked)} 기준.` : ''} 추천이 비추보다 많은 순이고, 점수는 추천 비율(5점 만점)입니다. 입문 추천은 "처음 사도 실패 없다"는 의견이 많은 맛입니다. 딸기맛·스베크처럼 다르게 부르는 이름은 하나로 합쳤습니다.</p>
+<p class="lede">네이버 블로그·카페, 디시 보충제갤, 마이프로틴 구매 리뷰에서 맛을 평가한 의견 ${rvTotals.posts}건${rvTotals.comments ? `(댓글 ${rvTotals.comments}건)` : ''}을 맛별로 모았습니다.${TASTE.checked ? ` ${dot(TASTE.checked)} 기준.` : ''} 추천이 비추보다 많은 순이고, 점수는 추천 비율(5점 만점)입니다. 입문 추천은 "처음 사도 실패 없다"는 의견이 많은 맛입니다. 딸기맛·스베크처럼 다르게 부르는 이름은 하나로 합쳤습니다.</p>
 <ul class="rvList">${reviewHtml}</ul>
 ${rareReviews.length ? `<details class="rvRare"><summary>한 번만 언급된 맛 ${rareReviews.length}개</summary><ul class="fl cmts">${rareReviews.map(r => `<li class="${(r.bad ?? 0) > (r.good ?? 0) ? 'bad' : (r.good ?? 0) ? 'good' : ''}"><span class="fn">${esc(r.flavor)}</span>${r.product ? `<span class="fp">${esc(r.product)}</span>` : ''}${r.summary ? `<span class="fnote">${esc(r.summary)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
 ${TASTE.researchNote ? `<p class="rvNote">${esc(TASTE.researchNote)}</p>` : ''}
@@ -1857,6 +1908,7 @@ ${faqHtml(TASTE_FAQ)}
 
 <section>
 <h2>맛 고른 다음에</h2>
+${GUIDE_PAGES.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
 <a class="cta ghost" href="./wpc-wpi.html">임팩트웨이 vs 아이솔레이트 비교표</a>
 <a class="cta ghost" href="./price.html">250g과 2.5kg 대란 가격 차이 보기</a>
 <a class="cta ghost" href="./calc.html">장바구니 최종 결제금액 계산</a>
@@ -1869,18 +1921,18 @@ ${kakaoBox}
   // 맛 추천 페이지 FAQ 중 순위 성격인 것만 순위 페이지에 넣습니다
   const RANK_FAQ = [
     ['마이프로틴 맛 순위는 어떻게 매겼나요?',
-     `${dot(TASTE.checked || TASTE.updated || last.date)} 기준 네이버 블로그·카페, 디시 보충제갤, 유튜브의 글과 댓글에서 맛 이름이 나온 의견 ${rvTotals.posts}건(댓글 ${rvTotals.comments}건)을 모아, 추천 수에서 비추 수를 뺀 값이 큰 순으로 세웠습니다. 의견이 3건 미만인 맛은 순위에서 뺐습니다. 협찬·제휴 글은 뺐고, 마프대란알리미 채널의 글도 넣지 않았습니다.`],
+     `${dot(TASTE.checked || TASTE.updated || last.date)} 기준 네이버 블로그·카페, 디시 보충제갤, 마이프로틴 구매 리뷰에서 맛을 평가한 의견 ${rvTotals.posts}건${rvTotals.comments ? `(댓글 ${rvTotals.comments}건)` : ''}을 모아, 추천 수에서 비추 수를 뺀 값이 큰 순으로 세웠습니다. 의견이 3건 미만인 맛은 순위에서 뺐습니다. 협찬·제휴 글은 뺐고, 마프대란알리미 채널의 글도 넣지 않았습니다.`],
     ...(rankTop.length ? [['마이프로틴 맛 순위 1위는 뭐예요?',
      `${rankTop[0].flavor}입니다. 의견 ${rankTop[0].mentions}건 중 추천 ${rankTop[0].good}, 비추 ${rankTop[0].bad ?? 0}으로 가장 안전한 맛이고${rankTop[0].beginner ? ' 입문용으로 가장 많이 권합니다' : ''}. ${rankTop.slice(1, 4).map(r => r.flavor).join(', ')}이 그 뒤를 잇습니다.`]] : []),
     ...(rankBottom.length ? [['피해야 할 마이프로틴 맛은 뭐예요?',
-     `${rankBottom.slice(0, 4).map(r => `${r.flavor}(추천 ${r.good ?? 0}·비추 ${r.bad ?? 0})`).join(', ')}은 비추가 추천보다 많거나 같았습니다. 대용량으로 처음 사기에는 위험한 맛입니다.`]] : []),
+     `${[...rankBottom.filter(r => !r.gone), ...rankBottom.filter(r => r.gone)].slice(0, 4).map(r => `${r.flavor}(추천 ${r.good ?? 0}·비추 ${r.bad ?? 0})`).join(', ')}은 비추가 추천보다 많거나 같았습니다. 대용량으로 처음 사기에는 위험한 맛입니다.`]] : []),
     ...EXTRA_FAQ.filter(([q]) => /순위|1위|비추|피해야|무난|제일/.test(q) && !/순위 1위는/.test(q)),
     ['순위와 마프대란알리미 등급표가 다르면요?',
      '순위는 다른 사람들의 글과 댓글을 센 것이고, 등급표는 마프대란알리미가 직접 먹어 본 기준입니다. 둘 다 높은 맛은 실패 확률이 가장 낮고, 둘이 갈리는 맛은 250g으로 먼저 먹어 보십시오.'],
   ];
   page({
     file: 'taste-rank.html', priority: 0.8, current: 'taste-rank.html', lastmod: TASTE.checked || TASTE.updated || last.date, changefreq: 'weekly',
-    title: `마이프로틴 맛 순위 ${Y(curYm)} | 후기 ${rvTotals.posts}건으로 매긴 ${ranked.length}개 맛 랭킹 (1위 ${rankTop[0]?.flavor || ''})`,
+    title: `마이프로틴 맛 순위 ${Y(curYm)} (마프 맛 순위) | 후기 ${rvTotals.posts}건으로 매긴 ${ranked.length}개 맛 랭킹 (1위 ${rankTop[0]?.flavor || ''})`,
     desc: `마이프로틴 맛 순위 ${Y(curYm)}. 블로그·카페·디시·유튜브 댓글 ${rvTotals.posts}건을 세어 추천이 비추보다 많은 순으로 ${ranked.length}개 맛을 줄 세웠습니다. 1위 ${rankTop.slice(0, 3).map(r => r.flavor).join(', ')}. 피해야 할 맛과 물·우유 궁합까지.`,
     keywords: ['마이프로틴 맛 순위', `마이프로틴 맛 순위 ${Y(curYm)}`, '마이프로틴 맛 랭킹', '마이프로틴 인기 맛', '마이프로틴 맛 순위 디시', '임팩트웨이 맛 순위', '마이프로틴 맛 비교', '마이프로틴 맛 1위', '마이프로틴 비추 맛', '마이프로틴 맛 추천 순위', ...KW_EXTRA.filter(k => /순위|비교|랭킹|1위|인기/.test(k))],
     ld: [crumbs([['홈', 'index.html'], ['마이프로틴 맛 추천', 'taste.html'], ['마이프로틴 맛 순위', 'taste-rank.html']]), faqLd(RANK_FAQ),
@@ -1889,10 +1941,11 @@ ${kakaoBox}
 <div class="hero">
 <div class="heroMain">
 <h1>마이프로틴 맛 순위<br>후기 ${rvTotals.posts}건으로 세운 ${ranked.length}개</h1>
-<p class="updated">${dot(TASTE.checked || TASTE.updated || last.date)} 기준 · 글 51개와 댓글 227개</p>
-<p class="lede answer">${rankTop.length ? `1위는 <b>${esc(rankTop[0].flavor)}</b>(추천 ${rankTop[0].good}, 비추 ${rankTop[0].bad ?? 0})입니다. ${rankTop.slice(1, 4).map(r => esc(r.flavor)).join(', ')}이 뒤를 잇고, ` : ''}${rankBottom.length ? `${rankBottom.slice(0, 3).map(r => esc(r.flavor)).join(', ')}은 비추가 더 많았습니다. ` : ''}네이버 블로그·카페, 디시, 유튜브 댓글에서 맛 이름이 나온 의견을 세어 추천이 비추보다 많은 순으로 줄 세웠습니다.</p>
+<p class="updated">${dot(TASTE.checked || TASTE.updated || last.date)} 기준 · ${esc(TASTE.sourceLine || '커뮤니티 글과 구매 리뷰')}</p>
+<p class="lede answer">${rankTop.length ? `1위는 <b>${esc(rankTop[0].flavor)}</b>(추천 ${rankTop[0].good}, 비추 ${rankTop[0].bad ?? 0})입니다. ${rankTop.slice(1, 4).map(r => esc(r.flavor)).join(', ')}이 뒤를 잇고, ` : ''}${rankBottom.length ? `${rankBottom.slice(0, 3).map(r => esc(r.flavor)).join(', ')}은 비추가 더 많았습니다. ` : ''}네이버 블로그·카페, 디시, 마이프로틴 구매 리뷰에서 맛 이름이 나온 의견을 세어 추천이 비추보다 많은 순으로 줄 세웠습니다.</p>
 ${heroCta}
 <a class="cta ghost" href="./taste.html">맛별 후기 전부 보기 (맛 추천 페이지)</a>
+${GUIDE_PAGES.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
 </div>
 <div class="heroSide">
 <dl class="stats">
@@ -2977,9 +3030,9 @@ for (const ym of monthPages) {
 
   page({
     file: monthFile(ym), priority: isCur || isUpcoming ? 0.9 : 0.6, current: monthFile(ym),
-    keywords: [`마이프로틴 ${m}월 대란`, `마이프로틴 대란 ${m}월`, `마이프로틴 ${m}월 대란 가격`, `마이프로틴 ${m}월 대란 코드`, `마이프로틴 할인 ${m}월`, `마이프로틴 ${m}월 할인코드`, '마이프로틴 대란 가격', '마이프로틴 대란 일정', '마이프로틴 대란 날짜'],
+    keywords: [`마이프로틴 ${m}월 대란`, `마이프로틴 대란 ${m}월`, `마프 대란 ${m}월`, `마프 ${m}월 대란`, `마이프로틴 ${m}월 대란 가격`, `마이프로틴 ${m}월 대란 코드`, `마이프로틴 할인 ${m}월`, `마이프로틴 ${m}월 할인코드`, '마이프로틴 대란 가격', '마이프로틴 대란 일정', '마이프로틴 대란 날짜'],
     lastmod: st.lastDate ?? (st.videos.at(-1)?.date ?? st.events.at(-1)?.end ?? last.date),
-    title: `마이프로틴 ${m}월 대란 일정·가격·할인코드 총정리 (${y}) | ${SITE.brand}`,
+    title: `마이프로틴 ${m}월 대란 일정·가격·할인코드 총정리 (${y}) | 마프 대란 ${m}월`,
     desc: isUpcoming
       ? `${y}년 마이프로틴 ${m}월 대란 날짜와 할인코드, WPC·WPI 예상 대란가.${season.length ? ` ${seasonShort} 전후를 노리세요.` : ''} 시작되면 바로 기록합니다. 지금 쓸 수 있는 히든코드 ${last.base}%도 확인하세요.`
       : `${y}년 마이프로틴 ${m}월 대란 날짜·가격·할인코드 정리. ${st.events.length ? `대란 ${st.events.length}회(${evText}).` : '대란 없음.'} WPC·WPI 대란가 포함.${st.videos.length ? ` 히든코드와 숨은 할인 영상 ${st.videos.length}편.` : ''}`,
@@ -3108,8 +3161,8 @@ const DAERAN_FAQ = [
 ];
 page({
   file: 'daeran.html', priority: 0.9, changefreq: 'daily', current: 'daeran.html',
-  keywords: ['마이프로틴 대란 일정', '마이프로틴 대란 날짜', '마이프로틴 다음 대란', '마이프로틴 대란 언제', '마이프로틴 대란 주기', '마이프로틴 할인 기간', '마이프로틴 대란 시간', '마이프로틴 대란 방법', '11.11 대란', '12.12 대란', '마이프로틴 신년 대란', '역대 마프대란'],
-  title: `마이프로틴 대란 일정 ${Y(curYm)} | 다음 대란 예상 날짜 · 역대 기록 (평균 ${cycle ?? '-'}일 주기)`,
+  keywords: ['마이프로틴 대란 일정', '마프 대란 일정', '마프대란 일정', '마이프로틴 대란 날짜', '마이프로틴 다음 대란', '마이프로틴 대란 언제', '마이프로틴 대란 주기', '마이프로틴 할인 기간', '마이프로틴 대란 시간', '마이프로틴 대란 방법', '11.11 대란', '12.12 대란', '마이프로틴 신년 대란', '역대 마프대란'],
+  title: `마이프로틴 대란 일정 ${Y(curYm)} (마프 대란 일정) | 다음 대란 예상 날짜 · 역대 기록 (평균 ${cycle ?? '-'}일 주기)`,
   desc: `마이프로틴 대란 일정과 다음 대란 예상 날짜.${schedNamed.length ? ` ${schedNamed.slice(0, 3).map(s => `${kdate(s.date)} ${s.label}`).join(' · ')}.` : ''} ${Y(recYm)}년 ${M(recYm)}월부터 기록한 대란 ${events.length}회, 평균 주기 ${cycle ?? '-'}일, 히든코드 최고 ${peak != null ? pct(peak) : '-'}. 월별 정리와 영상 포함.`,
   ld: [crumbs([['홈', 'index.html'], ['대란 기록', 'daeran.html']]), faqLd(DAERAN_FAQ)],
   heroHtml: `
@@ -3461,6 +3514,7 @@ ${ytUrl ? `<a class="cta" href="${esc(SITE.youtubeChannel)}" target="_blank" rel
   ${PRODUCTS.length ? '<li><a href="./price.html"><span class="m">대란 가격 비교</span><span class="s">평소 vs 대란</span></a></li>' : ''}
   ${TASTE ? '<li><a href="./taste.html"><span class="m">맛 추천</span><span class="s">맛 등급표</span></a></li>' : ''}
   ${TASTE && (TASTE.reviews || []).length ? '<li><a href="./taste-rank.html"><span class="m">맛 순위</span><span class="s">커뮤니티 후기로 매긴 순위</span></a></li>' : ''}
+  ${GUIDE_PAGES.map(g => `<li><a href="./${esc(g.file)}"><span class="m">${esc(g.crumb)}</span><span class="s">${esc(g.menuSub || '맛 안내')}</span></a></li>`).join('')}
   ${PRODUCTS.length ? '<li><a href="./wpc-wpi.html"><span class="m">임팩트웨이 vs 아이솔레이트</span><span class="s">WPC·WPI 비교표</span></a></li>' : ''}
   ${altMp ? '<li><a href="./alternatives.html"><span class="m">마이프로틴 대안</span><span class="s">다른 브랜드 가성비 비교</span></a></li>' : ''}
   ${db.referral ? '<li><a href="./referral.html"><span class="m">추천인 코드</span><span class="s">가입 혜택</span></a></li>' : ''}
@@ -3573,11 +3627,14 @@ ${kakaoBox}
   const bfPeak = bfMax.length ? Math.max(...bfMax) : bfRows.length ? Math.max(...bfRows.map(d => d.base)) : null;
   const phase = bfDays > 7 ? 'before' : bfDays >= -3 ? 'during' : 'after';
   const novFile = monthPages.includes(`${bfYear}-11`) ? monthFile(`${bfYear}-11`) : 'daeran.html';
+  // 마지막 날(사이버먼데이)과 끝난 뒤: 검색으로 들어온 사람에게 '오늘 밤 마감' / '끝났고 다음은 12월 대란'을 바로 답합니다
+  const bfLastDay = phase === 'during' && last.date === cmDate;
+  const decFile = monthPages.includes(`${bfYear}-12`) ? monthFile(`${bfYear}-12`) : 'daeran.html';
   const summary = phase === 'before'
     ? `${bfYear}년 마이프로틴 블랙프라이데이는 ${kdate(bfDate)} ${wd(bfDate)}, 오늘 기준 ${bfDays}일 남았습니다. 보통 전주(${kdate(bfWeekStart)} 전후)부터 예열 행사가 걸리고 사이버먼데이 ${kdate(cmDate)}까지 이어집니다. 지금 쓸 수 있는 히든코드는 ${last.base}%이고, 블프 할인율이 확정되면 이 페이지에 날짜별로 기록합니다.`
     : phase === 'during'
-      ? `지금 블랙프라이데이 주간입니다. 본행사는 ${kdate(bfDate)}, 사이버먼데이 ${kdate(cmDate)}까지 이어집니다. 오늘 ${pName || "할인코드"} ${last.base}%${isDaeran ? `로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}. ${waitTxt || '지금 사면 됩니다.'}` : `입니다. 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`}`
-      : `${bfYear}년 블랙프라이데이(${kdate(bfDate)})는 끝났습니다.${bfPeak != null ? ` 그 주간 최고 할인코드는 ${bfPeak}%였습니다.` : ''} 다음 큰 행사까지는 평소 대란 주기(약 ${cycle ?? '-'}일)를 참고하십시오.`;
+      ? `${bfLastDay ? `블랙프라이데이 마지막 날입니다. 행사는 오늘(${kdate(cmDate)}) 밤 11시 59분에 끝납니다(마이프로틴 배너 카운트다운 기준).` : `지금 블랙프라이데이 주간입니다. 본행사는 ${kdate(bfDate)}, 사이버먼데이 ${kdate(cmDate)}까지 이어집니다.`} 오늘 ${pName || "할인코드"} ${last.base}%${isDaeran ? `로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}. ${waitTxt || '지금 사면 됩니다.'}` : `입니다. 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`}`
+      : `${bfYear}년 블랙프라이데이는 ${kdate(cmDate)}에 끝났습니다.${bfPeak != null ? ` 그 주간 최고 할인코드는 ${bfPeak}%였습니다.` : ''} 지금 ${pName || '할인코드'}는 ${last.base}%${isDaeran ? `로 아직 대란 기준 ${TH}% 이상입니다` : '입니다'}. 다음 큰 할인은 <a href="./${decFile}">12월 대란</a>이고, 평소 대란은 약 ${cycle ?? '-'}일 간격으로 옵니다.`;
   const BF_FAQ = [
     [`마이프로틴 블랙프라이데이 ${bfYear}은 언제인가요?`,
      `${kdate(bfDate)} ${wd(bfDate)}입니다. 블랙프라이데이는 11월 넷째 목요일 다음 날이라 해마다 날짜가 바뀝니다. 마이프로틴은 보통 전주부터 예열 행사를 걸고 사이버먼데이(${kdate(cmDate)})까지 이어갑니다.`],
@@ -3590,17 +3647,21 @@ ${kakaoBox}
   ];
   page({
     file: 'blackfriday.html', priority: bfSeason ? 0.9 : 0.7, changefreq: bfSeason ? 'daily' : 'monthly', current: 'blackfriday.html',
-    title: `마이프로틴 블랙프라이데이 ${bfYear} (블프) | ${kdate(bfDate)} 일정 · 할인코드 · 가격 · 사이버먼데이`,
-    keywords: ['마이프로틴 블랙프라이데이', '마이프로틴 블프', `마이프로틴 블랙프라이데이 ${bfYear}`, '마이프로틴 블랙프라이데이 할인코드', '마이프로틴 블프 할인코드', '마이프로틴 블프 가격', '마이프로틴 블프 날짜', '마이프로틴 블랙프라이데이 일정', '마이프로틴 블프 할인율', '마이프로틴 사이버먼데이', '마이프로틴 11월 세일'],
-    desc: `${bfYear}년 마이프로틴 블랙프라이데이는 ${kdate(bfDate)}. 예열은 ${kdate(bfWeekStart)} 전후부터, 사이버먼데이 ${kdate(cmDate)}까지.${knownRange ? ` 올해 대란 히든코드 ${knownRange}.` : ''} 블프 전 준비 체크리스트와 날짜별 할인율 기록.`,
+    title: phase === 'after' ? `마이프로틴 블랙프라이데이 ${bfYear} 끝 (마프 블프) |${bfPeak != null ? ` 최고 ${bfPeak}% 기록 ·` : ''} 다음 12월 대란 일정`
+      : phase === 'during' ? `마이프로틴 블랙프라이데이 ${bfYear} (마프 블프) | ${bfLastDay ? '오늘 밤 마감' : `${kdate(cmDate)} 마감`} · 히든코드 ${last.base}% · 가격`
+      : `마이프로틴 블랙프라이데이 ${bfYear} (마프 블프) | ${kdate(bfDate)} 일정 · 할인코드 · 가격 · 사이버먼데이`,
+    keywords: ['마이프로틴 블랙프라이데이', '마이프로틴 블프', '마프 블프', '마이프로틴 블랙프라이', '마프 블랙프라이데이', '마이프로틴 블프 마감', `마이프로틴 블랙프라이데이 ${bfYear}`, '마이프로틴 블랙프라이데이 할인코드', '마이프로틴 블프 할인코드', '마이프로틴 블프 가격', '마이프로틴 블프 날짜', '마이프로틴 블랙프라이데이 일정', '마이프로틴 블프 할인율', '마이프로틴 사이버먼데이', '마이프로틴 11월 세일'],
+    desc: phase === 'after' ? `${bfYear}년 마이프로틴 블랙프라이데이(마프 블프)는 ${kdate(cmDate)}에 끝났습니다.${bfPeak != null ? ` 블프 주간 최고 할인코드 ${bfPeak}%.` : ''} 지금 히든코드 ${last.base}%와 다음 12월 대란 일정, 블프 날짜별 할인율 기록.`
+      : phase === 'during' ? `마이프로틴 블랙프라이데이(마프 블프) ${bfLastDay ? '오늘 밤 마감' : `${kdate(cmDate)} 마감`}. 지금 히든코드 ${last.base}%, 숨은 할인 포함 ${pct(last.eff)}. 블프 가격과 날짜별 할인율 기록.`
+      : `${bfYear}년 마이프로틴 블랙프라이데이는 ${kdate(bfDate)}. 예열은 ${kdate(bfWeekStart)} 전후부터, 사이버먼데이 ${kdate(cmDate)}까지.${knownRange ? ` 올해 대란 히든코드 ${knownRange}.` : ''} 블프 전 준비 체크리스트와 날짜별 할인율 기록.`,
     ld: [crumbs([['홈', 'index.html'], ['대란 기록', 'daeran.html'], [`블랙프라이데이 ${bfYear}`, 'blackfriday.html']]), faqLd(BF_FAQ)],
     heroHtml: `
 <div class="hero">
 <div class="heroMain">
 <p class="updated">${dot(last.date)} 기준${bfSeason ? ' · 매일 갱신' : ''}</p>
-<h1>마이프로틴 블랙프라이데이 ${bfYear}<br>${kdate(bfDate)} ${wd(bfDate)}</h1>
+<h1>마이프로틴 블랙프라이데이 ${bfYear}<br>${phase === 'after' ? `${kdate(cmDate)} 종료` : bfLastDay ? '오늘 밤 마감' : `${kdate(bfDate)} ${wd(bfDate)}`}</h1>
 <p class="lede answer">${summary}</p>
-<a class="cta" href="${esc(SITE.kakao)}">블프 시작 알림 받기</a>
+${phase === 'after' ? `<a class="cta" href="./${decFile}">12월 대란 일정 보기</a>` : `<a class="cta" href="${esc(SITE.kakao)}">${phase === 'during' ? '다음 대란 알림 받기' : '블프 시작 알림 받기'}</a>`}
 ${heroCta}
 </div>
 <div class="heroSide">
