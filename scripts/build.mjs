@@ -3620,6 +3620,9 @@ ${kakaoBox}
 
 // ── 블랙프라이데이 (키워드: 마이프로틴 블랙프라이데이, 마이프로틴 블프). 11월 페이지와 푸터에서 연결됩니다 ──
 {
+  // 12월 14일까지는 막 끝난 올해 블프를 '끝났습니다 → 다음 대란' 안내로 보여 주고, 그 뒤에 내년 일정으로 넘깁니다 (이 페이지에서만 연도를 따로 잡습니다)
+  const bfYear = M(curYm) === 12 && +last.date.slice(8, 10) > 14 ? Y(curYm) + 1 : Y(curYm);
+  const bfDate = blackFriday(bfYear), cmDate = addDays(bfDate, 3), bfWeekStart = addDays(bfDate, -7);
   const bfDays = daysBetween(last.date, bfDate);
   const bfRows = day.filter(d => d.date >= bfWeekStart && d.date <= cmDate);
   const bfEvents = events.filter(e => e.start <= cmDate && e.end >= bfWeekStart);
