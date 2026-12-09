@@ -165,7 +165,8 @@ const evBanner = EV_HOME && !isDaeran ? (() => {
 const monthStats = ym => {
   const ds = day.filter(d => ymOf(d.date) === ym);
   const evs = events.filter(e => ymOf(e.start) === ym || ymOf(e.end) === ym);
-  const evMax = evs.map(e => e.max).filter(v => v != null);
+  // 달을 걸친 대란(예: 블프가 12월 1일까지 이어짐)은 그달 안의 날만으로 최고값을 잡습니다
+  const evMax = evs.map(e => { const inM = ds.filter(d => d.date >= e.start && d.date <= e.end); return inM.length && (ymOf(e.start) !== ym || ymOf(e.end) !== ym) ? Math.max(...inM.map(d => d.base)) : e.max; }).filter(v => v != null);
   return {
     ym, days: ds, events: evs,
     videos: allVideos.filter(v => ymOf(v.date) === ym),
@@ -1225,6 +1226,7 @@ const bfYear = M(curYm) === 12 ? Y(curYm) + 1 : Y(curYm);
 const bfDate = blackFriday(bfYear), cmDate = addDays(bfDate, 3), bfWeekStart = addDays(bfDate, -7);
 const bfSeason = M(curYm) === 11 || (M(curYm) === 10 && +last.date.slice(8, 10) >= 15);
 const built = []; // 사이트맵·RSS용
+const madeFiles = new Set();
 
 const BASE_KW = ['마이프로틴', '마프대란', '마이프로틴 할인코드', '마이프로틴 대란', '마이프로틴 히든코드'];
 // 아이허브 페이지에는 마이프로틴 공통 키워드 대신 아이허브 공통 키워드를 깝니다 (본문과 무관한 키워드가 메타에 섞이지 않게)
@@ -1313,7 +1315,7 @@ ${restHtml}
   <div class="fBrand"><b>${esc(SITE.brand)}</b>${SITE.brandEn ? `<i aria-hidden="true"></i><span>${esc(SITE.brandEn)}</span>` : ''}</div>
   ${SITE.slogan ? `<p class="fSlogan">${esc(SITE.slogan)}</p>` : ''}
   ${HEADER_LINE ? `<p class="fLine">${esc(HEADER_LINE)}</p>` : ''}
-  <nav><a href="./">오늘 할인율</a><a href="./code.html">마이프로틴 할인코드</a>${calcWidget ? '<a href="./calc.html">할인 계산기</a>' : ''}<a href="./jikgu.html">직구 방법</a>${PRODUCTS.length ? '<a href="./price.html">대란 가격 비교</a>' : ''}${altMp ? '<a href="./alternatives.html">마이프로틴 대안</a>' : ''}${db.referral ? '<a href="./referral.html">추천인 코드</a>' : ''}<a href="./daeran.html">대란 기록</a>${EVENT_PAGES.map(ev => `<a href="./${ev.page}">${kdate(ev.date)} 대란</a>`).join('')}${[...monthPages].reverse().slice(0, 3).map(ym => `<a href="./${monthFile(ym)}">${M(ym)}월 대란</a>`).join('')}${bfSeason ? '<a href="./blackfriday.html">블랙프라이데이</a>' : ''}${IH ? '<a href="./iherb.html">아이허브 할인코드</a>' : ''}${IH && fs.existsSync(path.join(ROOT, 'data/iherb-guides.json')) ? '<a href="./iherb-jikgu.html">아이허브 직구 방법</a><a href="./iherb-best.html">아이허브 추천템</a><a href="./iherb-blackfriday.html">아이허브 블프</a>' : ''}<a href="./about.html">소개</a><a href="./updates.html">업데이트 내역</a><a href="${esc(SITE.kakao)}">알림 단톡방</a>${SITE.youtubeChannel ? `<a href="${esc(SITE.youtubeChannel)}">유튜브</a>` : ''}</nav>
+  <nav><a href="./">오늘 할인율</a><a href="./code.html">마이프로틴 할인코드</a><a href="./cheap-guide.html">마이프로틴 싸게 사는 법</a>${calcWidget ? '<a href="./calc.html">할인 계산기</a>' : ''}<a href="./jikgu.html">직구 방법</a>${PRODUCTS.length ? '<a href="./price.html">대란 가격 비교</a>' : ''}${altMp ? '<a href="./alternatives.html">마이프로틴 대안</a>' : ''}${db.referral ? '<a href="./referral.html">추천인 코드</a>' : ''}<a href="./daeran.html">대란 기록</a>${EVENT_PAGES.map(ev => `<a href="./${ev.page}">${kdate(ev.date)} 대란</a>`).join('')}${[...monthPages].reverse().slice(0, 3).map(ym => `<a href="./${monthFile(ym)}">${M(ym)}월 대란</a>`).join('')}${bfSeason ? '<a href="./blackfriday.html">블랙프라이데이</a>' : ''}${IH ? '<a href="./iherb.html">아이허브 할인코드</a>' : ''}${IH && fs.existsSync(path.join(ROOT, 'data/iherb-guides.json')) ? '<a href="./iherb-jikgu.html">아이허브 직구 방법</a><a href="./iherb-best.html">아이허브 추천템</a><a href="./iherb-blackfriday.html">아이허브 블프</a>' : ''}<a href="./about.html">소개</a><a href="./updates.html">업데이트 내역</a><a href="${esc(SITE.kakao)}">알림 단톡방</a>${SITE.youtubeChannel ? `<a href="${esc(SITE.youtubeChannel)}">유튜브</a>` : ''}</nav>
   <p>이 사이트는 제휴 링크를 통해 수수료를 받을 수 있습니다. 구매 금액에는 차이가 없습니다.</p>
   <p>표시된 할인율은 확인 시점의 값이며 실제 결제 금액과 다를 수 있습니다. 숨은 할인은 조건과 기간에 따라 적용되지 않을 수 있습니다. 구매 전 쇼핑몰에서 최종 금액을 확인하십시오.</p>
   <p>마이프로틴(Myprotein)은 THG plc의 상표${IH ? ', 아이허브(iHerb)는 iHerb, LLC의 상표' : ''}이며 본 사이트와 무관합니다.</p>
@@ -1389,6 +1391,7 @@ ${SITE.ga4 ? `window.dataLayer=window.dataLayer||[];window.gtag=function(){dataL
   // 복사 버튼에 data-label 이 없으면 복사 값이 그대로 통계로 나가므로, 그런 버튼에 히든코드가 들어 있으면 빌드를 멈춥니다
   for (const m of html.matchAll(/<[^>]*data-copy="([^"]+)"[^>]*>/g)) if (!/data-label=/.test(m[0]) && SECRET_CODES.includes(Buffer.from(m[1], 'base64').toString())) throw new Error(`${file}: data-label 없는 복사 버튼에 히든코드가 있습니다`);
   write(file, html);
+  madeFiles.add(file);
   if (!noindex) built.push({ file, url, title, desc, lastmod, priority, changefreq });
 }
 
@@ -1510,6 +1513,28 @@ ${kakaoBox}
 `,
 });
 
+// ── 중복 조합 표와 말왕 코드 안내 (할인코드·추천인·싸게 사는 법 페이지가 같이 씁니다) ──
+const rateSpan = list => { const v = [...new Set(list)].sort((a, b) => a - b); return v.length ? (v.length > 1 ? `${v[0]}~${v.at(-1)}` : `${v[0]}`) : null; };
+const trendSpan = rateSpan(DEALS.filter(d => /트렌드/.test(d.label) && d.rate > 0).map(d => d.rate));
+const supportSpan = rateSpan(DEALS.filter(d => d.type === 'amount' && /지원금/.test(d.label) && !/랜덤/.test(d.label)).map(d => d.amount / 1000));
+const trendTip = DEALS.filter(d => /트렌드/.test(d.label) && d.tip).at(-1)?.tip || '';
+const STACK_ROWS = [
+  ['할인코드 + 다른 할인코드', '안 됨', '한 주문에 코드는 하나만 들어갑니다. 두 번째 코드를 넣으면 앞의 코드가 빠집니다.'],
+  ['할인코드 + 이달의 트렌드', '됨', `트렌드 제품을 1개라도 같이 담으면 결제 금액에서 추가로 빠집니다${trendSpan ? `(최근 ${trendSpan}%)` : ''}.${trendTip ? ` 트렌드 제품 중 ${trendTip}입니다.` : ''}`],
+  ['할인코드 + 쇼핑지원금', '됨', `대란 전후에 열리고, 기준 금액(최근 12만원) 이상 결제하면 정액으로 빠집니다${supportSpan ? `(최근 ${supportSpan}천원)` : ''}. 앱 전용 안내여도 PC에서 적용된 적이 있습니다.`],
+  ['쇼핑지원금 + 랜덤 지원금', '안 됨', '둘 중 큰 쪽 하나만 들어갑니다(11월 28~30일 장바구니 기준).'],
+  ...(db.referral ? [['할인코드 + 추천인 코드', '됨', `추천인 코드(${db.referral})는 처음 가입할 때, 할인코드는 장바구니에서 넣습니다. 추천인 혜택은 첫 구매 12만원 이상일 때 받습니다.`]] : []),
+  ['할인코드 + 세일 중인 상품', '상품마다 다름', '이미 할인 중인 상품이나 일부 번들은 코드가 빠질 수 있습니다. 결제 전에 장바구니 금액을 꼭 확인하십시오.'],
+];
+const stackTable = `<table class="gdTbl">
+<thead><tr><th>같이 쓰는 것</th><th>중복</th><th>설명</th></tr></thead>
+<tbody>${STACK_ROWS.map(([a, b, c]) => `<tr><td class="nw"><b>${esc(a)}</b></td><td data-h="중복" class="${b === '됨' ? 'ok' : b === '안 됨' ? 'no' : ''}">${esc(b)}</td><td data-h="설명">${esc(c)}</td></tr>`).join('')}</tbody>
+</table>`;
+// 지금 히든코드가 다른 유튜버와 같이 낸 코드면(discount.json codes 의 collab) 그 이름으로 찾는 분께 같은 코드라고 알려 줍니다. 코드 글자는 복사 버튼 뒤에 둡니다
+const collab = primary && primary.collab ? primary.collab : null;
+const collabName = collab ? collab.replace(/TV$/, '') : null;
+const collabLine = collab ? `지금 이 사이트 히든코드가 ${collab}와 마이프로틴이 같이 낸 코드입니다.${primary.cartLabel ? ` 장바구니에 넣으면 '${primary.cartLabel}'로 표시되고,` : ''} 오늘 ${last.base}%입니다. ${collabName} 코드는 추천인 코드가 아니라 장바구니 할인코드 칸에 넣는 코드라, 처음 가입할 때 넣는 추천인 코드${db.referral ? `(${db.referral})` : ''}와 같이 쓸 수 있습니다.` : '';
+
 // ── 할인코드 페이지 (키워드: 마이프로틴 할인코드) ──
 const CODE_FAQ = [
   ['마이프로틴 할인코드는 어디에 입력하나요?',
@@ -1518,6 +1543,7 @@ const CODE_FAQ = [
    `할인율이 높은 쪽을 쓰면 됩니다. 히든코드는 대부분 공식 코드보다 1~2%p 높습니다.${primary && official ? ` 오늘은 ${nameOf(primary)} ${primary.rate}%, 공식 코드 ${official.code} ${official.rate}%입니다.` : ''}`],
   ['마이프로틴 할인코드 중복 적용 되나요?',
    `할인코드끼리는 중복이 안 됩니다. 한 주문에 코드 하나만 들어가고, 두 번째 코드를 넣으면 앞의 코드가 빠집니다. 대신 이달의 트렌드 ${TREND}나 쇼핑지원금처럼 장바구니 조건으로 붙는 숨은 할인은 코드와 중복됩니다. 이 사이트는 둘을 합친 실제 할인율을 따로 계산합니다.`],
+  ...(collab ? [[`마이프로틴 ${collabName} 코드는 뭔가요?`, collabLine]] : []),
   ['마이프로틴 대란 코드는 평소 코드와 다른가요?',
    `대란용 코드가 따로 있는 게 아니라, 같은 공식 코드나 히든코드의 할인율이 ${TH}% 이상으로 오른 날을 대란이라고 부릅니다. 대란 때는 4월 4일 0404처럼 코드 이름이 바뀌기도 하니, 예전에 쓰던 코드를 넣지 말고 그날 코드를 복사해 쓰십시오.`],
   ['마이프로틴 쇼핑지원금은 어떻게 받나요?',
@@ -1537,7 +1563,7 @@ const CODE_FAQ = [
 page({
   file: 'code.html', priority: 0.9, changefreq: 'daily', current: 'code.html',
   title: `마이프로틴 할인코드 모음 ${M(curYm)}월 최신 ${pName ? `${primary.rate}%` : ''} (${Y(curYm)}) | ${pName && pName !== '히든코드' ? `${pName} · ` : ''}히든코드 · 중복 적용 · 추천인`,
-  keywords: ['마이프로틴 할인코드 모음', '마이프로틴 할인코드 중복', '마프 할인코드', '마프 할인 코드', `마이프로틴 할인코드 ${M(curYm)}월`, '마이프로틴 추천인 코드', '마이프로틴 추천인 입력', '마이프로틴 추천코드', '마이프로틴 쇼핑지원금', `마이프로틴 할인 ${M(curYm)}월`, `마이프로틴 ${M(curYm)}월 할인코드`],
+  keywords: [...(collab ? [`마이프로틴 ${collabName} 코드`, `마이프로틴 할인코드 ${collabName}`, `마이프로틴 추천인 코드 ${collabName}`, `${collabName} 할인코드`] : []), '마이프로틴 할인코드 모음', '마이프로틴 할인코드 중복', '마이프로틴 중복 할인', '마이프로틴 할인코드 중복 적용', '마프 할인코드', '마프 할인 코드', `마이프로틴 할인코드 ${M(curYm)}월`, '마이프로틴 추천인 코드', '마이프로틴 추천인 입력', '마이프로틴 추천코드', '마이프로틴 쇼핑지원금', `마이프로틴 할인 ${M(curYm)}월`, `마이프로틴 ${M(curYm)}월 할인코드`],
   desc: `${M(curYm)}월 마이프로틴 할인코드 모음(마프 할인코드). ${pName ? `${pName} ${primary.rate}%` : ''}${official ? `, 공식 코드 ${official.code} ${official.rate}%` : ''}${db.referral ? `, 추천인 코드 ${db.referral}` : ''}. 숨은 할인까지 합치면 ${pct(last.eff)}. ${dot(last.date)} 업데이트.`,
   ld: [crumbs([['홈', 'index.html'], ['마이프로틴 할인코드', 'code.html']]), faqLd(CODE_FAQ)],
   heroHtml: `
@@ -1560,6 +1586,19 @@ ${codeCard || otherCodesBox}
 <p class="lede">8만원 이상이면 무료배송이고, 150달러를 넘으면 관세가 붙을 수 있으니 장바구니 금액을 그 아래로 맞추는 편이 좋습니다.</p>
 ${calcWidget ? '<a class="cta ghost" href="./calc.html">내 장바구니 최종 결제금액 계산하기</a>' : ''}
 </section>
+
+<section class="full">
+<h2>마이프로틴 할인코드 중복 되나요</h2>
+<p class="lede">할인코드끼리는 중복이 안 되고, 코드 밖에서 붙는 할인은 대부분 같이 됩니다. 지금까지 장바구니에서 확인한 조합입니다.</p>
+${stackTable}
+<a class="cta ghost" href="./cheap-guide.html">다 챙겨서 가장 싸게 사는 순서 보기</a>
+</section>
+
+${collab ? `<section>
+<h2>마이프로틴 ${esc(collabName)} 코드</h2>
+<p class="lede">${esc(collabLine)}</p>
+<a class="cta hot" ${goAttrs(primary.code, nameOf(primary), 'pt-PAGE-collab')}>${esc(collabName)} 코드 복사하고 사러 가기</a>
+</section>` : ''}
 
 ${db.referral ? `<section>
 <h2>마이프로틴 추천인 코드</h2>
@@ -1584,6 +1623,7 @@ ${(() => { const v = allVideos.find(x => /쇼핑지원금 신청/.test(x.title))
 <p class="lede">${isDaeran ? `지금은 대란입니다. 할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}.${waitTxt ? ` ${waitTxt}` : ''}` : `지금은 대란이 아닙니다. 할인코드 기준 대란(${TH}%)까지 ${gap}%p 남았습니다.`}${nextGuess ? ` ${nextWhy(nextGuess)}` : ''}</p>
 <a class="cta ghost" href="./">오늘 할인율 자세히 보기</a>
 <a class="cta ghost" href="./${monthFile(curYm)}">${M(curYm)}월 대란 정리 보기</a>
+<a class="cta ghost" href="./cheap-guide.html">마이프로틴 싸게 사는 법</a>
 </section>
 
 <section>
@@ -1595,6 +1635,88 @@ ${ytPromo}
 ${kakaoBox}
 `,
 });
+
+// ── 마이프로틴 싸게 사는 법 (키워드: 마이프로틴 싸게 사는 방법, 가장 쌀 때, 할인 기간, 세일 기간, 첫구매 쿠폰, 앱 할인) ──
+{
+  const p30 = PRODUCTS.find(p => p.name === '임팩트웨이 프로틴' && /^30회분/.test(p.size));
+  const p90 = PRODUCTS.find(p => p.name === '임팩트웨이 프로틴' && /^90회분/.test(p.size));
+  const serveGap = p30 && p90 ? Math.round((1 - (p90.price / 90) / (p30.price / 30)) * 100) : null;
+  const topEvents = [...events].filter(e => e.max != null).sort((a, b) => b.max - a.max || b.start.localeCompare(a.start)).slice(0, 6);
+  const CHEAP_FAQ = [
+    ['마이프로틴 가장 싸게 사는 방법은 뭔가요?', `대란 날(할인코드 ${TH}% 이상)에 히든코드를 넣고, 이달의 트렌드 제품과 쇼핑지원금을 같이 챙기는 것입니다. 처음 가입이면 추천인 코드까지 넣으면 됩니다. 오늘은 ${pName || '할인코드'} ${last.base}%입니다.`],
+    ['마이프로틴 할인 기간·세일 기간은 언제인가요?', `정해진 세일 기간은 없고 대란이 불규칙하게 옵니다.${cycle ? ` 올해는 평균 ${cycle}일 간격이었습니다.` : ''} 해마다 할인이 센 때는 11월 11일과 블랙프라이데이이고, 12월 12일과 연말에도 행사가 걸리는 경우가 많습니다.`],
+    ['마이프로틴 첫구매 쿠폰이 있나요?', `${db.referral ? `처음 가입할 때 추천인 코드(${db.referral})를 넣으면 첫 구매 12만원 이상일 때 ${REF_BENEFIT}을 받습니다. ` : ''}그 밖의 신규 가입 쿠폰은 시기마다 열리고 닫혀서, 열려 있을 때만 이 사이트 숨은 할인 목록에 올립니다. 할인코드와는 따로 붙습니다.`],
+    ['앱으로 사면 더 싼가요?', '할인코드는 앱과 PC가 같습니다. 쇼핑지원금 일부가 앱 전용으로 안내되는데, 지금까지는 PC에서 결제해도 장바구니에 적용된 적이 많았습니다. 지원금이 안 보이면 앱에서 한 번 더 확인해 보십시오.'],
+    ['카드 할인도 되나요?', '카드사 청구할인은 시기와 카드마다 달라 이 사이트 할인율에는 넣지 않습니다. 모두가 받는 할인(코드·이달의 트렌드·쇼핑지원금)만 계산합니다. 결제 화면에서 카드 혜택이 보이면 그건 덤입니다.'],
+    ['마이프로틴은 왜 이렇게 비싸 보이나요?', '표시가 자체가 할인코드를 넣는 걸 전제로 잡혀 있어서 코드 없이 보면 비쌉니다. 코드만 넣어도 35% 안팎이 빠지고, 대란 때는 40%를 넘깁니다. 그래서 코드 없이 사는 게 가장 손해입니다.'],
+  ];
+  page({
+    file: 'cheap-guide.html', priority: 0.9, changefreq: 'weekly', current: 'code.html',
+    title: `마이프로틴 싸게 사는 법 (${Y(curYm)}) | 할인코드·중복·쇼핑지원금·가장 쌀 때 총정리`,
+    keywords: ['마이프로틴 싸게 사는 방법', '마이프로틴 싸게 사는법', '마이프로틴 싸게', '마이프로틴 가장 쌀 때', '마이프로틴 가장쌀때', '마이프로틴 할인 기간', '마이프로틴 세일 기간', '마이프로틴 할인 많이 받는 법', '마이프로틴 첫구매 쿠폰', '마이프로틴 앱 할인', '마이프로틴 구매 가이드', '마이프로틴 비싼 이유', '마프 싸게 사는 법'],
+    desc: `마이프로틴 싸게 사는 순서. 대란 날 고르기, 히든코드(오늘 ${last.base}%), 추천인 코드, 이달의 트렌드${trendSpan ? `(최근 ${trendSpan}%)` : ''}, 쇼핑지원금, 무료배송·관세까지 한 페이지에 정리했습니다. ${dot(last.date)} 기준.`,
+    ld: [crumbs([['홈', 'index.html'], ['마이프로틴 할인코드', 'code.html'], ['싸게 사는 법', 'cheap-guide.html']]), faqLd(CHEAP_FAQ)],
+    heroHtml: `
+<div class="hero">
+<div class="heroMain">
+<p class="updated">${dot(last.date)} 기준 · 할인율은 매일 갱신</p>
+<h1>마이프로틴 싸게 사는 법</h1>
+<p class="lede answer">순서는 <b>① 대란 날(할인코드 ${TH}% 이상) ② 히든코드 ③ 이달의 트렌드·쇼핑지원금</b>입니다. 처음 가입이면 추천인 코드도 넣으십시오. 오늘은 ${pName || '할인코드'} ${last.base}%${isDaeran ? '로 대란입니다.' : `이고, 대란 기준까지 ${r1(TH - last.base)}%p 남았습니다.`}</p>
+${heroCta}
+</div>
+<div class="heroSide">
+<dl class="stats">
+  <div><dt>오늘 할인코드</dt><dd>${last.base}%</dd></div>
+  <div><dt>대란 기준</dt><dd>${TH}%</dd></div>
+  <div><dt>${isDaeran ? '지금' : sureNext ? '다음 대란' : '다음 예상 대란'}</dt><dd>${isDaeran ? '대란 중' : nextGuess ? kdate(nextGuess) : '-'}</dd></div>
+</dl>
+</div>
+</div>`,
+    restHtml: `
+<section class="full">
+<h2>가장 싸게 사는 순서 ${db.referral ? 8 : 7}단계</h2>
+<ol class="steps">
+  <li><b>살 날 고르기</b> 할인코드가 ${TH}% 이상 오르는 대란 날에 삽니다.${cycle ? ` 올해 대란은 평균 ${cycle}일마다 왔습니다.` : ''}${nextGuess && !isDaeran ? ` ${nextWhy(nextGuess)}` : ''} <a href="./daeran.html">대란 기록 보기</a></li>
+  <li><b>큰 용량</b> ${serveGap != null ? `임팩트웨이 90회분(2.7kg)은 30회분보다 1회분 값이 약 ${serveGap}% 쌉니다.` : '큰 용량일수록 1회분 값이 싸집니다.'} 처음이라 맛이 걱정되면 작은 용량이나 샘플로 먼저 맛을 보십시오. <a href="./taste.html">맛 추천 보기</a></li>
+  <li><b>히든코드</b> 공식 코드보다 보통 1~2%p 높습니다. 한 주문에 코드는 하나만 들어가니 가장 높은 코드 하나만 넣습니다.</li>
+  ${db.referral ? `<li><b>추천인 코드</b> 처음 가입한다면 추천인 코드 ${esc(db.referral)}를 넣습니다. 첫 구매 12만원 이상일 때 ${esc(REF_BENEFIT)}을 받고, 할인코드와 같이 됩니다. <a href="./referral.html">추천인 혜택 보기</a></li>` : ''}
+  <li><b>이달의 트렌드</b> 트렌드 제품을 1개라도 같이 담으면 결제 금액에서 추가로 빠집니다${trendSpan ? `(최근 ${trendSpan}%)` : ''}.${trendTip ? ` 트렌드 제품 중 ${esc(trendTip)}입니다.` : ''}</li>
+  <li><b>쇼핑지원금</b> 대란 전후에 열립니다. 기준 금액(최근 12만원) 이상이면 정액으로 빠지고${supportSpan ? `(최근 ${supportSpan}천원)` : ''}, 앱 전용 안내여도 PC에서 적용된 적이 있습니다. 미리 신청해야 받는 지원금도 있어 단톡방 알림을 켜 두면 편합니다.</li>
+  <li><b>무료배송·관세</b> ${SHOP.freeShipping.toLocaleString('ko-KR')}원 이상이면 무료배송이고, ${SHOP.customsUsd}달러(약 ${won(SHOP.customsUsd * SHOP.usdKrw)})를 넘으면 관세와 부가세가 붙을 수 있습니다. 넘으면 날을 달리해 나눠 주문합니다. <a href="./jikgu.html">직구 방법 보기</a></li>
+  <li><b>결제 전 계산</b> 코드와 숨은 할인을 다 넣은 최종 금액을 <a href="./calc.html">계산기</a>로 먼저 확인하고, 장바구니 금액이 맞는지 보고 결제합니다.</li>
+</ol>
+</section>
+
+<section class="full">
+<h2>같이 되는 할인, 안 되는 할인</h2>
+${stackTable}
+</section>
+
+${topEvents.length ? `<section class="full">
+<h2>마이프로틴 가장 쌀 때</h2>
+<p class="lede">올해 할인코드가 가장 높았던 날입니다. 큰 행사 날에 높게 나오고, 그 사이에도 평균 ${cycle || '-'}일마다 대란이 왔습니다.</p>
+${eventTable(topEvents)}
+<a class="cta ghost" href="./daeran.html">전체 대란 기록과 다음 대란 예상</a>
+<a class="cta ghost" href="./price.html">이 가격이면 싼 건지 판정표 보기</a>
+</section>` : ''}
+
+<section class="full">
+<h2>자주 묻는 질문</h2>
+${faqHtml(CHEAP_FAQ)}
+</section>
+
+<section>
+<h2>같이 보면 좋은 페이지</h2>
+<a class="cta ghost" href="./code.html">오늘 쓸 할인코드 모음</a>
+<a class="cta ghost" href="./${monthFile(curYm)}">${M(curYm)}월 대란 정리</a>
+${altMp ? '<a class="cta ghost" href="./alternatives.html">다른 브랜드와 가성비 비교</a>' : ''}
+</section>
+
+${ytPromo}
+${kakaoBox}
+`,
+  });
+}
 
 // ── 할인 계산기 페이지 (키워드: 마이프로틴 할인 계산기, 마이프로틴 최종 결제금액) ──
 const amountDeal = last.deals.find(d => d.type === 'amount');
@@ -1661,11 +1783,25 @@ if (PRODUCTS.length) {
     ['가격 비교 사이트와 금액이 왜 다른가요?',
      '이 표는 맛별로 다른 표시가 중 가장 흔한 값을 골라 코드만 적용한 금액입니다. 세일 중인 맛이나 한정판은 표시가가 달라서 실제 결제 금액이 다를 수 있습니다. 정확한 금액은 계산기에 장바구니 금액을 넣어 확인하십시오.'],
   ];
+  // 이 가격이면 싼 건가요: 코드 적용 후 장바구니 금액을 평소·대란 기준·역대 최고 코드와 비교합니다
+  const topRate = knownMax.length ? Math.max(...knownMax) : null;
+  const judgeList = PRODUCTS.filter(p => !/^250g$/.test(p.size));
+  const judgeTable = `<table class="gdTbl">
+<thead><tr><th>제품</th><th>평소 (코드 ${last.base}%)</th><th>이하면 대란가 (${TH}%)</th>${topRate ? `<th>역대 최저 수준 (${topRate}%)</th>` : ''}</tr></thead>
+<tbody>${judgeList.map(p => `<tr><td class="nw"><b>${esc(p.name)} ${esc(p.size)}</b></td><td data-h="평소 (코드 ${last.base}%)">${won(p.price * (1 - last.base / 100))}</td><td data-h="이하면 대란가 (${TH}%)"><b>${won(p.price * (1 - TH / 100))}</b></td>${topRate ? `<td data-h="역대 최저 수준 (${topRate}%)">${won(p.price * (1 - topRate / 100))}</td>` : ''}</tr>`).join('')}</tbody>
+</table>`;
+  const perServe = PRODUCTS.filter(p => /^임팩트웨이 프로틴$/.test(p.name) && /^\d+회분/.test(p.size)).map(p => ({ p, n: +p.size.match(/^(\d+)/)[1] })).map(o => ({ ...o, each: o.p.price * (1 - TH / 100) / o.n }));
+  const perServeTxt = perServe.length > 1 ? `대란가 기준 1회분 값은 ${perServe.map(o => `${o.p.size.replace(/\s*\(.*\)/, '')} ${won(o.each)}`).join(', ')}입니다. 큰 용량일수록 1회분이 ${Math.round((1 - Math.min(...perServe.map(o => o.each)) / Math.max(...perServe.map(o => o.each))) * 100)}%까지 싸집니다.` : '';
+  PRICE_FAQ.push(
+    ['마이프로틴 가장 쌀 때는 언제인가요?', `할인코드가 ${TH}% 이상으로 오르는 대란 때입니다.${cycle ? ` 올해 대란은 평균 ${cycle}일마다 왔고` : ''}${knownRange ? ` 히든코드는 ${knownRange}였습니다.` : ''} 11월 11일과 블랙프라이데이 같은 큰 행사 때 가장 높았습니다.`],
+    ['이 가격이면 싼 건가요?', `코드를 넣은 뒤 장바구니 금액을 위 판정표와 비교하십시오. '이하면 대란가' 칸보다 낮으면 대란 수준이고${topRate ? `, '역대 최저 수준' 칸 근처면 1년에 몇 번 없는 가격` : ''}입니다. 맛이나 행사에 따라 표시가가 달라 몇천 원 차이는 날 수 있습니다.`],
+    ['2.5kg과 2.7kg은 뭐가 다른가요?', '임팩트웨이 프로틴(WPC) 단품의 가장 큰 용량이 90회분(2.7kg)이고, 2.5kg 두 봉을 묶은 166회분도 있습니다. 아이솔레이트(WPI)는 1kg과 2.5kg입니다. WPC와 WPI 차이는 임팩트웨이 vs 아이솔레이트 페이지에 정리했습니다.'],
+  );
   page({
     file: 'price.html', priority: 0.8, current: 'price.html',
-    title: `마이프로틴 대란 가격 비교·할인율 그래프 | 임팩트웨이 평소 vs 대란 얼마나 싸질까 (${M(curYm)}월)`,
+    title: `마이프로틴 대란 가격 비교·가격 그래프 | 이 가격이면 싼 걸까 · 평소 vs 대란 (${M(curYm)}월)`,
     desc: `임팩트웨이 30회분·90회분·166회분, 아이솔레이트, 크레아틴의 평소 가격(코드 ${last.base}%)과 대란 가격(코드 ${dRate}%) 비교표. ${josa(`${ex.name} ${ex.size}`, '은', '는')} 대란 때 ${won(exA - exB)} 더 쌉니다. ${dot(db.priceDate || last.date)} 표시가 기준.`,
-    keywords: ['마이프로틴 대란 가격', '마이프로틴 대란 가격 차이', '마이프로틴 대란 가격 비교', '마이프로틴 임팩트웨이 가격', '마이프로틴 5kg', '마이프로틴 2.5kg', '마이프로틴 아이솔레이트 가격', '마이프로틴 크레아틴 가격'],
+    keywords: ['마이프로틴 가격 그래프', '마이프로틴 그래프', '마이프로틴 가장 쌀 때', '마이프로틴 2.7kg 가격', '마이프로틴 2.5kg 2.7kg', '마이프로틴 대란 가격', '마이프로틴 대란 가격 차이', '마이프로틴 대란 가격 비교', '마이프로틴 임팩트웨이 가격', '마이프로틴 5kg', '마이프로틴 2.5kg', '마이프로틴 아이솔레이트 가격', '마이프로틴 크레아틴 가격'],
     ld: [crumbs([['홈', 'index.html'], ['대란 가격 비교', 'price.html']]), faqLd(PRICE_FAQ)],
     heroHtml: `
 <div class="hero">
@@ -1688,6 +1824,14 @@ ${heroCta}
 <h2>제품별 평소 가격과 대란 가격</h2>
 ${priceRows(PRODUCTS)}
 <p class="lede">할인코드만 적용한 금액입니다. 이달의 트렌드 ${TREND}나 쇼핑지원금까지 넣은 최종 금액은 <a href="./calc.html?amt=${ex.price}">계산기</a>에서 확인하십시오.</p>
+</section>
+
+<section class="full">
+<h2>이 가격이면 싼 건가요</h2>
+<p class="lede">코드를 넣은 뒤 장바구니에 찍힌 금액을 이 표와 비교하십시오. 가운데 칸보다 낮으면 대란 수준입니다.${topRate ? ` 오른쪽 칸은 올해 가장 높았던 코드 ${topRate}%를 넣은 금액이라, 이 근처면 1년에 몇 번 없는 가격입니다.` : ''}</p>
+${judgeTable}
+${perServeTxt ? `<p class="lede">${perServeTxt}</p>` : ''}
+<a class="cta ghost" href="./cheap-guide.html">가장 싸게 사는 순서 보기</a>
 </section>
 ${priceChart() ? `<section class="full">
 <h2>임팩트웨이 30회분 가격 흐름 그래프</h2>
@@ -1718,6 +1862,9 @@ ${kakaoBox}
 
 // ── 맛 추천 페이지 (키워드: 마이프로틴 맛 추천, 맛 순위, 맛 종류) ──
 const TASTE = fs.existsSync(path.join(ROOT, 'data/taste.json')) ? readJson('data/taste.json') : null;
+const TASTE_LINKS = [...GUIDE_PAGES.map(g => ({ file: g.file, crumb: g.crumb, menuSub: g.menuSub, h1: g.h1 })),
+  ...(TASTE && (TASTE.reviews || []).length ? [{ file: 'chocolate.html', crumb: '초코맛 비교', menuSub: '초코맛 종류·후기 순위', h1: '마이프로틴 초코맛 비교' }] : []),
+  ...(TASTE && TASTE.gone && (TASTE.gone.items || []).length ? [{ file: 'taste-gone.html', crumb: '단종된 맛', menuSub: '지금 목록에 없는 맛', h1: '마이프로틴 단종 맛 목록' }] : [])];
 // ── 맛 안내 페이지 (data/guides.json: 클리어웨이 맛 추천, 내추럴 차이 등 네이버 유입 검색어에 답하는 글) ──
 for (const g of GUIDE_PAGES) {
   const secHtml = (g.sections || []).map(sec => `<section class="full">
@@ -1753,7 +1900,7 @@ ${faqHtml(g.faq)}
 <section>
 <h2>같이 보면 좋은 페이지</h2>
 ${(g.links || []).map(([href, label]) => `<a class="cta ghost" href="./${esc(href)}">${esc(label)}</a>`).join('\n')}
-${GUIDE_PAGES.filter(o => o !== g).map(o => `<a class="cta ghost" href="./${esc(o.file)}">${esc(o.h1)}</a>`).join('\n')}
+${TASTE_LINKS.filter(o => o.file !== g.file).map(o => `<a class="cta ghost" href="./${esc(o.file)}">${esc(o.h1)}</a>`).join('\n')}
 </section>
 
 ${kakaoBox}
@@ -1864,6 +2011,7 @@ ${TASTE.gone && (TASTE.gone.items || []).length ? `<section class="full">
 <h2>지금 목록에서 빠진 맛</h2>
 <p class="lede">${esc(TASTE.gone.note || '')}</p>
 <ul class="fl cmts">${TASTE.gone.items.map(g => `<li class="bad"><span class="fn">${esc(g.name)}</span>${g.note ? `<span class="fnote">${esc(g.note)}</span>` : ''}</li>`).join('')}</ul>
+<a class="cta ghost" href="./taste-gone.html">단종 맛 후기와 대신 살 맛 보기</a>
 </section>` : ''}
 
 ${(TASTE.tips || []).length ? `<section class="full">
@@ -1908,7 +2056,7 @@ ${faqHtml(TASTE_FAQ)}
 
 <section>
 <h2>맛 고른 다음에</h2>
-${GUIDE_PAGES.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
+${TASTE_LINKS.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
 <a class="cta ghost" href="./wpc-wpi.html">임팩트웨이 vs 아이솔레이트 비교표</a>
 <a class="cta ghost" href="./price.html">250g과 2.5kg 대란 가격 차이 보기</a>
 <a class="cta ghost" href="./calc.html">장바구니 최종 결제금액 계산</a>
@@ -1945,7 +2093,7 @@ ${kakaoBox}
 <p class="lede answer">${rankTop.length ? `1위는 <b>${esc(rankTop[0].flavor)}</b>(추천 ${rankTop[0].good}, 비추 ${rankTop[0].bad ?? 0})입니다. ${rankTop.slice(1, 4).map(r => esc(r.flavor)).join(', ')}이 뒤를 잇고, ` : ''}${rankBottom.length ? `${rankBottom.slice(0, 3).map(r => esc(r.flavor)).join(', ')}은 비추가 더 많았습니다. ` : ''}네이버 블로그·카페, 디시, 마이프로틴 구매 리뷰에서 맛 이름이 나온 의견을 세어 추천이 비추보다 많은 순으로 줄 세웠습니다.</p>
 ${heroCta}
 <a class="cta ghost" href="./taste.html">맛별 후기 전부 보기 (맛 추천 페이지)</a>
-${GUIDE_PAGES.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
+${TASTE_LINKS.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
 </div>
 <div class="heroSide">
 <dl class="stats">
@@ -1985,6 +2133,131 @@ ${faqHtml(RANK_FAQ)}
 ${kakaoBox}
 `,
   });
+  // ── 초코맛 비교 (키워드: 마이프로틴 초코맛, 초코맛 비교, 초콜릿 맛 추천, 초콜렛 스무스, 초콜렛 브라우니) ──
+  {
+    const isChoco = f => /초코|초콜|퍼지|브라우니|모카|쿠키/.test(f);
+    const sellNow = new Set((TASTE.catalog || []).flatMap(c => c.flavors.map(f => `${c.product}|${f}`)));
+    const chocoRv = allReviews.filter(r => isChoco(r.flavor));
+    const onSale = chocoRv.filter(r => !r.gone).sort((a, b) => net(b) - net(a) || (b.mentions ?? 0) - (a.mentions ?? 0));
+    const offSale = chocoRv.filter(r => r.gone).sort((a, b) => net(b) - net(a) || (b.mentions ?? 0) - (a.mentions ?? 0));
+    const noReview = (TASTE.catalog || []).flatMap(c => c.flavors.filter(f => isChoco(f) && !chocoRv.some(r => r.product === c.product && r.flavor === f)).map(f => ({ product: c.product, flavor: f })));
+    const best = onSale.find(r => (r.mentions ?? 0) >= 5) || onSale[0];
+    const chocoRow = r => `<tr class="${r.beginner ? 'bg' : net(r) < 0 ? 'low' : ''}"><td class="nw"><b>${esc(r.flavor)}</b><small>${esc(r.product || '')}</small></td><td data-h="점수">${r.score != null ? `${r.score}점` : '-'}</td><td data-h="추천·비추">${r.good ?? 0} / ${r.bad ?? 0}<small> · 의견 ${r.mentions ?? 0}건</small></td><td data-h="한 줄 평">${esc(r.summary || '')}${r.mix && r.mix !== '모름' ? `<small> · ${esc(r.mix)}에 타기</small>` : ''}</td></tr>`;
+    const chocoTable = list => `<table class="gdTbl rankTbl">
+<thead><tr><th>맛</th><th>점수</th><th>추천·비추</th><th>한 줄 평</th></tr></thead>
+<tbody>${list.map(chocoRow).join('')}</tbody>
+</table>`;
+    const smooth = chocoRv.filter(r => r.flavor === '초콜렛 스무스');
+    const CHOCO_FAQ = [
+      ...(best ? [['마이프로틴 초코맛 중에 뭐가 제일 무난한가요?', `${best.flavor}(${best.product})입니다. 의견 ${best.mentions}건 중 추천 ${best.good}건, 비추 ${best.bad ?? 0}건으로 지금 파는 초코맛 가운데 가장 안정적입니다. ${best.summary ? `${josa(best.summary, '이라는', '라는')} 평입니다.` : ''}`.trim()]] : []),
+      ...(smooth.length ? [['초콜렛 스무스는 어떤가요?', `임팩트웨이 초콜렛 스무스는 지금 한국 사이트 목록에 없고 아이솔레이트에만 남았습니다. ${smooth.map(r => `${r.product}는 추천 ${r.good ?? 0}, 비추 ${r.bad ?? 0}(${r.summary})`).join('. ')}. 처음이면 내추럴 초콜렛이 실패가 적습니다.`]] : []),
+      ['초콜렛 브라우니는 단종됐나요?', `${TASTE.gone?.checked ? `${dot(TASTE.gone.checked)} ` : ''}한국 사이트 맛 선택 목록에는 없습니다. 마이프로틴은 맛을 뺐다가 다시 넣기도 해서, 돌아오면 이 페이지에 바로 반영합니다. 진한 초코가 좋으면 내추럴 초콜렛을 우유에 타 보십시오.`],
+      ['민트초코는 아직 파나요?', '임팩트웨이 민트 초콜렛은 목록에서 빠졌고, 지금은 25g 샘플(1회분)로만 팝니다. 민트초코를 좋아하면 샘플로 맛을 다시 확인하고 사는 편이 안전합니다.'],
+      ['초코맛은 물에 타나요, 우유에 타나요?', '초코맛은 대부분 우유나 두유에 타야 맛이 삽니다. 물에 타면 연하다는 평이 가장 많습니다. 다이어트 중이면 물 반 우유 반으로 시작해 보십시오.'],
+    ];
+    page({
+      file: 'chocolate.html', priority: 0.7, current: 'taste.html', lastmod: TASTE.checked || TASTE.updated || last.date,
+      title: `마이프로틴 초코맛 비교 ${Y(curYm)} | 내추럴 초콜렛·초콜렛 스무스·브라우니 후기 순위`,
+      desc: `마이프로틴 초코맛 ${chocoRv.length}종 후기 비교. 지금 파는 초코맛 ${onSale.length}종과 목록에서 빠진 ${offSale.length}종을 추천·비추 수로 줄 세웠습니다.${best ? ` 가장 무난한 건 ${best.flavor}입니다.` : ''}`,
+      keywords: ['마이프로틴 초코맛', '마이프로틴 초코맛 추천', '마이프로틴 초코맛 비교', '마이프로틴 초콜릿 맛', '마이프로틴 초콜렛 맛 추천', '마이프로틴 초콜렛 스무스', '마이프로틴 초콜렛 브라우니', '마이프로틴 민트초코', '마이프로틴 초코 종류', '임팩트웨이 초코맛'],
+      ld: [crumbs([['홈', 'index.html'], ['마이프로틴 맛 추천', 'taste.html'], ['초코맛 비교', 'chocolate.html']]), faqLd(CHOCO_FAQ)],
+      heroHtml: `
+<div class="hero">
+<div class="heroMain">
+<h1>마이프로틴 초코맛 비교</h1>
+<p class="updated">${dot(TASTE.checked || TASTE.updated || last.date)} 기준 · ${esc(TASTE.sourceLine || '커뮤니티 글과 구매 리뷰')}</p>
+<p class="lede answer">${best ? `지금 파는 초코맛 중 가장 무난한 건 <b>${esc(best.flavor)}</b>(${esc(best.product)})입니다. ` : ''}초콜렛 브라우니·민트 초콜렛처럼 평이 좋던 초코맛 몇 개는 지금 목록에서 빠졌습니다. 초코맛은 대부분 우유에 타야 맛이 삽니다.</p>
+${heroCta}
+</div>
+</div>`,
+      restHtml: `
+<section class="full">
+<h2>지금 파는 초코맛</h2>
+<p class="lede">점수는 추천 비율(5점 만점)입니다. 의견이 적은 맛은 점수가 널뛰니 의견 수를 같이 보십시오.</p>
+${chocoTable(onSale)}
+${noReview.length ? `<p class="lede">후기가 아직 적어 표에 못 넣은 초코맛: ${noReview.map(o => `${esc(o.flavor)}(${esc(o.product)})`).join(', ')}</p>` : ''}
+</section>
+
+${offSale.length ? `<section class="full">
+<h2>목록에서 빠진 초코맛</h2>
+<p class="lede">${TASTE.gone?.checked ? `${dot(TASTE.gone.checked)} ` : ''}한국 사이트 맛 선택 목록에 없는 초코맛입니다. 다시 들어오면 위 표로 옮깁니다.</p>
+${chocoTable(offSale)}
+<a class="cta ghost" href="./taste-gone.html">단종된 맛 전체와 대신 살 맛</a>
+</section>` : ''}
+
+<section class="full">
+<h2>자주 묻는 질문</h2>
+${faqHtml(CHOCO_FAQ)}
+</section>
+
+<section>
+<h2>같이 보면 좋은 페이지</h2>
+${GUIDE_PAGES.some(g => g.file === 'natural-chocolate.html') ? '<a class="cta ghost" href="./natural-chocolate.html">내추럴 초콜렛 WPC vs WPI 차이</a>' : ''}
+<a class="cta ghost" href="./taste-rank.html">전체 맛 순위</a>
+<a class="cta ghost" href="./taste.html">맛 등급표와 맛별 후기</a>
+<a class="cta ghost" href="./code.html">오늘 쓸 할인코드</a>
+</section>
+
+${kakaoBox}
+`,
+    });
+  }
+
+  // ── 단종 맛 목록 (키워드: 마이프로틴 단종, 단종 맛, 없어진 맛, 브라우니 단종, 솔티드카라멜 단종) ──
+  if (TASTE.gone && (TASTE.gone.items || []).length) {
+    const goneItems = TASTE.gone.items.map(g => {
+      const names = g.name.replace(/\s*\(.*?\)/g, '').split(/\s*·\s*/);
+      const rvs = allReviews.filter(r => names.includes(r.flavor) && (!/\(임팩트웨이\)/.test(g.name) || r.product === '임팩트웨이'));
+      return { ...g, rvs };
+    });
+    const realGone = goneItems.filter(g => !/kg/.test(g.name));
+    const GONE_FAQ = [
+      ['마이프로틴 단종된 맛은 뭐가 있나요?', `${dot(TASTE.gone.checked || last.date)} 한국 사이트 맛 선택 목록 기준으로 빠진 맛은 ${realGone.map(g => g.name.replace(/\s*\(.*?\)/g, '')).join(', ')}입니다.`],
+      ['단종된 맛이 다시 나오기도 하나요?', '나옵니다. 마이프로틴은 맛을 뺐다가 행사나 시즌에 다시 넣기도 합니다. 돌아온 맛은 이 목록에서 지우고 맛 추천 페이지로 옮깁니다.'],
+      ['단종된 맛을 아직 살 방법이 있나요?', '해외 마이프로틴 사이트에는 남아 있는 경우가 있지만 배송비와 관세 조건이 다릅니다. 민트 초콜렛처럼 25g 샘플로만 남은 맛도 있습니다. 국내 중고·재판매는 유통기한과 보관 상태를 확인하기 어려워 권하지 않습니다.'],
+      ['솔티드 카라멜 대신 뭘 사면 되나요?', '단맛 계열이면 초콜렛 카라멜 크런치, 커피 쪽이면 프로틴 아이스 커피 카라멜 라떼가 가깝습니다. 솔티드 카라멜은 원래도 평이 갈리던 맛이라 대신할 맛은 250g이나 샘플로 먼저 확인하십시오.'],
+    ];
+    page({
+      file: 'taste-gone.html', priority: 0.6, current: 'taste.html', lastmod: TASTE.gone.checked || TASTE.updated || last.date,
+      title: `마이프로틴 단종 맛 목록 ${Y(curYm)} | 브라우니·솔티드카라멜·훗카이도 밀크 대신 살 맛`,
+      desc: `마이프로틴 한국 사이트에서 빠진 맛 목록(${dot(TASTE.gone.checked || last.date)} 확인). 단종 전 후기 평가와 지금 대신 살 수 있는 맛을 같이 정리했습니다.`,
+      keywords: ['마이프로틴 단종', '마이프로틴 단종 맛', '마이프로틴 없어진 맛', '마이프로틴 초콜렛 브라우니 단종', '마이프로틴 솔티드카라멜 단종', '마이프로틴 훗카이도 밀크 단종', '마이프로틴 민트초코 단종', '마이프로틴 말차라떼 단종', '마이프로틴 5kg 단종'],
+      ld: [crumbs([['홈', 'index.html'], ['마이프로틴 맛 추천', 'taste.html'], ['단종 맛 목록', 'taste-gone.html']]), faqLd(GONE_FAQ)],
+      heroHtml: `
+<div class="hero">
+<div class="heroMain">
+<h1>마이프로틴 단종 맛 목록</h1>
+<p class="updated">${dot(TASTE.gone.checked || last.date)} 한국 사이트 맛 선택 목록 기준</p>
+<p class="lede answer">지금 목록에 없는 맛은 ${esc(realGone.map(g => g.name.replace(/\s*\(.*?\)/g, '')).join(', '))}입니다. 맛마다 단종 전 후기와 대신 살 맛을 붙였습니다.</p>
+${heroCta}
+</div>
+</div>`,
+      restHtml: `
+<section class="full">
+<h2>지금 목록에 없는 맛과 대신 살 맛</h2>
+<p class="lede">${esc(TASTE.gone.note || '')}</p>
+<table class="gdTbl">
+<thead><tr><th>빠진 맛</th><th>단종 전 평가</th><th>대신 살 맛</th></tr></thead>
+<tbody>${goneItems.map(g => `<tr><td class="nw"><b>${esc(g.name)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ''}</td><td data-h="단종 전 평가">${g.rvs.length ? g.rvs.map(r => `${esc(r.product)} 추천 ${r.good ?? 0} / 비추 ${r.bad ?? 0}${r.summary ? ` · ${esc(r.summary)}` : ''}`).join('<br>') : '-'}</td><td data-h="대신 살 맛">${esc(g.alt || '-')}</td></tr>`).join('')}</tbody>
+</table>
+</section>
+
+<section class="full">
+<h2>자주 묻는 질문</h2>
+${faqHtml(GONE_FAQ)}
+</section>
+
+<section>
+<h2>같이 보면 좋은 페이지</h2>
+<a class="cta ghost" href="./taste.html">지금 파는 맛 등급표</a>
+<a class="cta ghost" href="./taste-rank.html">마이프로틴 맛 순위</a>
+<a class="cta ghost" href="./chocolate.html">초코맛 비교</a>
+</section>
+
+${kakaoBox}
+`,
+    });
+  }
 }
 
 // ── 임팩트웨이 vs 아이솔레이트 비교 페이지 (키워드: 마이프로틴 아이솔레이트, WPC WPI 차이) ──
@@ -3000,7 +3273,11 @@ for (const ym of monthPages) {
   const next = monthPages.includes(shiftYm(ym, 1)) ? shiftYm(ym, 1) : null;
   const lastYear = monthStats(shiftYm(ym, -12));
   const monthDeals = DEALS.filter(d => d.start <= `${ym}-31` && d.end >= `${ym}-01`);
-  const evText = st.events.map(e => `${range(e)}${e.max != null ? `(할인코드 ${e.max}%)` : ''}`).join(', ');
+  const evText = st.events.map(e => {
+    const inM = st.days.filter(d => d.date >= e.start && d.date <= e.end), cross = ymOf(e.start) !== ym || ymOf(e.end) !== ym;
+    const mMax = cross && inM.length ? Math.max(...inM.map(d => d.base)) : null;
+    return `${range(e)}${e.max != null ? `(할인코드 최고 ${e.max}%${mMax != null && mMax !== e.max ? `, ${m}월 안에서는 ${mMax}%` : ''})` : ''}`;
+  }).join(', ');
   const season = seasonal(ym);
   const seasonShort = season.filter(s => !s.minor).map(s => `${kdate(s.date)} ${s.label.replace(/\(.*?\)/, '')}`).join(', ');
   // 다음 대란 참고일이 이달 안이거나 이달 시작 일주일 전이면 이 달 페이지에도 보여줍니다
@@ -3028,8 +3305,43 @@ for (const ym of monthPages) {
   let best = bestKnown.length ? Math.max(...bestKnown) : null;
   if (st.events.some(e => e.max == null) && (best == null || best < TH)) best = null;
 
+  // 이번 달 안내: 코드가 바뀐 구간, 이달의 질문
+  const curCodeRuns = (() => {
+    if (!isCur || isUpcoming) return [];
+    const out = [];
+    for (const r of rows.filter(r => ymOf(r.date) === ym)) {
+      const b = r.base ?? r.rate, o = r.official ?? null, prevRun = out.at(-1);
+      if (prevRun && prevRun.base === b && prevRun.official === o) { prevRun.end = r.date; if (r.officialCode) prevRun.code = r.officialCode; }
+      else out.push({ start: r.date, end: r.date, base: b, official: o, code: r.officialCode || null });
+    }
+    return out;
+  })();
+  const curNext = season.filter(s => !s.minor && s.date > last.date)[0] || null;
+  const p90 = PRODUCTS.find(p => /90회분/.test(p.size)) || PRODUCTS[0];
+  const curFaq = isCur && !isUpcoming ? [
+    [`${m}월 마이프로틴 할인코드는 뭘 쓰면 되나요?`,
+     `오늘(${kdate(last.date)}) 가장 높은 건 ${pName || '할인코드'} ${last.base}%입니다.${official ? ` 공식 코드 ${official.code}는 ${official.rate}%입니다.` : ''} 대란 때는 코드 이름과 할인율이 바뀌니, 예전 코드를 넣지 말고 그날 코드를 확인하십시오.`],
+    [`${m}월 대란은 언제인가요?`,
+     isDaeran ? `지금이 대란입니다. 할인코드 ${last.base}%로 대란 기준 ${TH}% 이상입니다.` : `아직 확정된 날짜는 없습니다.${nextGuess ? ` ${nextWhy(nextGuess)}` : ''}${season.length && !seasonNext ? ` ${m}월에 체크할 날은 ${seasonShort}입니다.` : ''} 할인코드가 ${TH}% 이상으로 오르면 이 페이지와 단톡방에 바로 올립니다.`],
+    ...(curNext ? [[`${kdate(curNext.date)}(${curNext.label.replace(/\s*\(.*\)$/, '')})에 마이프로틴 행사하나요?`,
+      /확정|예고/.test(curNext.label) ? `마이프로틴이 예고했습니다. ${curNext.note || ''}`.trim() : `${dot(last.date)} 기준 마이프로틴 공지는 아직 없습니다. ${curNext.note || ''} 행사가 열리면 그날 코드와 할인율을 이 페이지에 기록합니다.`.trim()]] : []),
+    [`지금 살까요, 대란까지 기다릴까요?`,
+     isDaeran ? '지금이 대란이라 기다릴 이유가 없습니다.' : p90 ? `지금 코드 ${last.base}%와 지난 대란 평균 ${dRate}%의 차이는 ${r1(dRate - last.base)}%p로, ${p90.name} ${p90.size}(표시가 ${won(p90.price)}) 기준 ${won(p90.price * (dRate - last.base) / 100)}입니다. 당장 필요하면 지금 사고, 2.5kg 이상 몰아서 살 거면 대란을 기다리는 편이 낫습니다.` : ''],
+  ].filter(([, a]) => a) : [];
+  const curCodeSec = curCodeRuns.length ? `<section class="full">
+<h2>${m}월 할인코드</h2>
+<p class="lede">오늘 쓸 코드는 ${pName || '할인코드'} <b>${last.base}%</b>입니다.${official ? ` 공식 코드 ${esc(official.code)}는 ${official.rate}%입니다.` : ''} 한 주문에 코드는 하나만 들어가고, 이달의 트렌드나 쇼핑지원금은 코드와 따로 붙습니다.</p>
+<table class="gdTbl">
+<thead><tr><th>기간</th><th>히든코드</th><th>공식 코드</th></tr></thead>
+<tbody>${[...curCodeRuns].reverse().map(r => `<tr><td class="nw"><b>${kdate(r.start)}${r.start === r.end ? '' : ` – ${kdate(r.end)}`}${r.end === last.date ? ' (오늘)' : ''}</b></td><td data-h="히든코드">${r.base}%${r.base >= TH ? ' · 대란' : ''}</td><td data-h="공식 코드">${r.official != null ? `${r.code ? `${esc(r.code)} ` : ''}${r.official}%` : '-'}</td></tr>`).join('')}</tbody>
+</table>
+<a class="cta ghost" href="./code.html">할인코드 모음과 중복 조합 보기</a>
+<a class="cta ghost" href="./cheap-guide.html">마이프로틴 싸게 사는 법</a>
+</section>` : '';
+
   page({
     file: monthFile(ym), priority: isCur || isUpcoming ? 0.9 : 0.6, current: monthFile(ym),
+    noindex: !isUpcoming && ym < shiftYm(curYm, -1),
     keywords: [`마이프로틴 ${m}월 대란`, `마이프로틴 대란 ${m}월`, `마프 대란 ${m}월`, `마프 ${m}월 대란`, `마이프로틴 ${m}월 대란 가격`, `마이프로틴 ${m}월 대란 코드`, `마이프로틴 할인 ${m}월`, `마이프로틴 ${m}월 할인코드`, '마이프로틴 대란 가격', '마이프로틴 대란 일정', '마이프로틴 대란 날짜'],
     lastmod: st.lastDate ?? (st.videos.at(-1)?.date ?? st.events.at(-1)?.end ?? last.date),
     title: `마이프로틴 ${m}월 대란 일정·가격·할인코드 총정리 (${y}) | 마프 대란 ${m}월`,
@@ -3037,7 +3349,7 @@ for (const ym of monthPages) {
       ? `${y}년 마이프로틴 ${m}월 대란 날짜와 할인코드, WPC·WPI 예상 대란가.${season.length ? ` ${seasonShort} 전후를 노리세요.` : ''} 시작되면 바로 기록합니다. 지금 쓸 수 있는 히든코드 ${last.base}%도 확인하세요.`
       : `${y}년 마이프로틴 ${m}월 대란 날짜·가격·할인코드 정리. ${st.events.length ? `대란 ${st.events.length}회(${evText}).` : '대란 없음.'} WPC·WPI 대란가 포함.${st.videos.length ? ` 히든코드와 숨은 할인 영상 ${st.videos.length}편.` : ''}`,
     changefreq: isCur || isUpcoming ? 'daily' : 'monthly',
-    ld: [crumbs([['홈', 'index.html'], ['대란 기록', 'daeran.html'], [`${y}년 ${m}월 대란`, monthFile(ym)]]), ...(upFaq.length ? [faqLd(upFaq)] : []), ...st.videos.map(videoLd)],
+    ld: [crumbs([['홈', 'index.html'], ['대란 기록', 'daeran.html'], [`${y}년 ${m}월 대란`, monthFile(ym)]]), ...(upFaq.length ? [faqLd(upFaq)] : []), ...(curFaq.length ? [faqLd(curFaq)] : []), ...st.videos.map(videoLd)],
     heroHtml: `
 <div class="hero">
 <div class="heroMain">
@@ -3064,6 +3376,8 @@ ${st.events.length ? `<section class="full">
 ${eventTable([...st.events].reverse())}
 ${st.events.some(e => e.note) ? `<ul class="steps">${st.events.filter(e => e.note).map(e => `<li><b>${range(e)}</b> ${esc(e.note)}</li>`).join('')}</ul>` : ''}
 </section>` : ''}
+
+${curCodeSec}
 
 ${KEY_PRODUCTS.length ? `<section class="full">
 <h2>${m}월 대란 가격 (WPC·WPI)</h2>
@@ -3101,6 +3415,11 @@ ${season.length ? `<section class="full">
 <h2>${m}월에 체크할 날짜</h2>
 <p class="lede">해마다 행사가 걸리는 날입니다. 대란을 보장하지는 않지만 할인율이 오를 가능성이 큰 날이라 전날 저녁부터 확인하는 편이 좋습니다.</p>
 <ul class="steps">${season.map(s => `<li><b>${kdate(s.date)} ${wd(s.date)}</b> ${s.link ? `<a href="./${s.link}">${esc(s.label)}</a>` : esc(s.label)}${s.note ? ` · ${esc(s.note)}` : ''}</li>`).join('')}</ul>
+</section>` : ''}
+
+${curFaq.length ? `<section class="full">
+<h2>${m}월 자주 묻는 질문</h2>
+${faqHtml(curFaq)}
 </section>` : ''}
 
 ${isUpcoming ? `<section class="full">
@@ -3267,12 +3586,12 @@ ${sg.how ? `<p class="lede">${esc(sg.how)}</p>` : ''}
   page({
     file: ev.page, priority: over ? 0.6 : 0.95, changefreq: over ? 'monthly' : 'daily', current: ev.page,
     lastmod: last.date,
-    keywords: ['마프대란', '마이프로틴대란', `마이프로틴 ${m}월 대란`, `마이프로틴 ${m}월 대란 일정`, `마이프로틴 ${m}월 대란 날짜`, '마이프로틴 대란 일정', '마이프로틴 대란 날짜', '마이프로틴 대란 방법', '마이프로틴 대란 언제', `마이프로틴 ${m}.${+ev.date.slice(8, 10)} 대란`, `마이프로틴 ${ev.label}`, ...(sg ? [`마이프로틴 ${sg.label}`, `마이프로틴 ${sg.label} 신청`] : []), '마프대란 일정', '마프대란 날짜'],
+    keywords: ['마프대란', '마이프로틴대란', `마이프로틴 ${m}월 대란`, `마이프로틴 ${m}월 대란 일정`, `마이프로틴 ${m}월 대란 날짜`, '마이프로틴 대란 일정', '마이프로틴 대란 날짜', '마이프로틴 대란 방법', '마이프로틴 대란 언제', `마이프로틴 ${m}.${+ev.date.slice(8, 10)} 대란`, `마이프로틴 ${ev.label}`, ...(sg ? [`마이프로틴 ${sg.label}`, `마이프로틴 ${sg.label} 신청`] : []), '마프대란 일정', '마프대란 날짜', ...(over ? [`마이프로틴 ${kdate(ev.date)}`, `마이프로틴 ${kdate(ev.date)} 할인코드`, `마이프로틴 ${kdate(ev.date)} 가격`, `마이프로틴 ${kdate(ev.date)} 대란`] : [])].filter(k => !over || !/^(마이프로틴|마프대란|마이프로틴대란)( \d+월)? 대란( 일정| 날짜| 방법| 언제)?$|^마프대란|^마이프로틴대란$|^마이프로틴 \d+월 대란/.test(k)),
     title: over
-      ? `마이프로틴 ${m}월 대란 (${y}) | ${kdate(ev.date)} ${ev.label} 기록·할인코드 | ${SITE.brand}`
+      ? `마이프로틴 ${kdate(ev.date)} ${ev.label} 기록 (${y}) | ${m === +ev.date.slice(8, 10) ? `${m}${m} ` : ''}할인코드·가격${evMax != null ? ` · 최고 ${evMax}%` : ''}`
       : `마이프로틴 ${kdate(ev.date)} ${ev.label} 대란${m === +ev.date.slice(8, 10) ? ` (${m}${m})` : ''} | 할인코드·${sg ? `${sg.label}·` : ''}마감 시각 - ${SITE.brand}`,
     desc: over
-      ? `${y}년 마이프로틴 ${m}월 대란은 ${kdate(ev.date)} ${ev.label}이었습니다.${evMax != null ? ` 할인코드 최고 ${evMax}%.` : ''} 날짜·할인코드·방법 기록.`
+      ? `${y}년 마이프로틴 ${kdate(ev.date)} ${ev.label} 기록.${evMax != null ? ` 할인코드 최고 ${evMax}%.` : ''} 그날 쓴 코드, 쇼핑지원금, 마감 시각과 가격을 정리했습니다. ${m}월 전체 대란은 ${m}월 대란 페이지에 있습니다.`
       : `마이프로틴 ${m}월 대란 날짜는 ${kdate(ev.date)} ${wd(ev.date)} ${ev.label}로 확정.${sg && applyOpen ? ` ${sg.label}은 ${sg.applyUntil ? `${kdate(sg.applyUntil)}까지 ` : ''}미리 신청.` : ''}${ev.alert ? ` ${ev.alert} ${SITE.brand} 알림,` : ''}${openAt ? ` 할인코드 ${openAt} 공개.` : ''} 마프대란 일정·준비 방법·자주 묻는 질문 정리.`,
     ld: [crumbs([['홈', 'index.html'], ['대란 기록', 'daeran.html'], [`${m}월 ${ev.label} 대란`, ev.page]]), faqLd(EV_FAQ),
       { '@type': 'Event', name: `마이프로틴 ${kdate(ev.date)} ${ev.label} 대란`, startDate: sg && sg.useFrom ? `${sg.useFrom}T${sg.useFromTime || '00:00'}:00+09:00` : `${ev.date}T${ev.time || '00:00'}:00+09:00`, endDate: sg && sg.useTo ? `${sg.useTo}T${sg.useToTime || '23:59'}:00+09:00` : `${ev.date}T23:59:00+09:00`, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', location: { '@type': 'VirtualLocation', url: 'https://www.myprotein.co.kr/' }, organizer: { '@type': 'Organization', name: 'Myprotein Korea', url: 'https://www.myprotein.co.kr/' }, description: ev.note || '' }],
@@ -3510,11 +3829,12 @@ ${ytUrl ? `<a class="cta" href="${esc(SITE.youtubeChannel)}" target="_blank" rel
 <ul class="linkList">
   <li><a href="./"><span class="m">오늘 할인율</span><span class="s">대란 여부와 히든코드</span></a></li>
   <li><a href="./code.html"><span class="m">마이프로틴 할인코드</span><span class="s">코드 모음과 적용 방법</span></a></li>
+  <li><a href="./cheap-guide.html"><span class="m">싸게 사는 법</span><span class="s">중복 조합 · 가장 쌀 때</span></a></li>
   ${calcWidget ? '<li><a href="./calc.html"><span class="m">할인 계산기</span><span class="s">최종 결제금액</span></a></li>' : ''}
   ${PRODUCTS.length ? '<li><a href="./price.html"><span class="m">대란 가격 비교</span><span class="s">평소 vs 대란</span></a></li>' : ''}
   ${TASTE ? '<li><a href="./taste.html"><span class="m">맛 추천</span><span class="s">맛 등급표</span></a></li>' : ''}
   ${TASTE && (TASTE.reviews || []).length ? '<li><a href="./taste-rank.html"><span class="m">맛 순위</span><span class="s">커뮤니티 후기로 매긴 순위</span></a></li>' : ''}
-  ${GUIDE_PAGES.map(g => `<li><a href="./${esc(g.file)}"><span class="m">${esc(g.crumb)}</span><span class="s">${esc(g.menuSub || '맛 안내')}</span></a></li>`).join('')}
+  ${TASTE_LINKS.map(g => `<li><a href="./${esc(g.file)}"><span class="m">${esc(g.crumb)}</span><span class="s">${esc(g.menuSub || '맛 안내')}</span></a></li>`).join('')}
   ${PRODUCTS.length ? '<li><a href="./wpc-wpi.html"><span class="m">임팩트웨이 vs 아이솔레이트</span><span class="s">WPC·WPI 비교표</span></a></li>' : ''}
   ${altMp ? '<li><a href="./alternatives.html"><span class="m">마이프로틴 대안</span><span class="s">다른 브랜드 가성비 비교</span></a></li>' : ''}
   ${db.referral ? '<li><a href="./referral.html"><span class="m">추천인 코드</span><span class="s">가입 혜택</span></a></li>' : ''}
@@ -3561,13 +3881,18 @@ if (db.referral) {
      `됩니다. 추천인 코드는 가입할 때 한 번 넣고, 할인코드는 장바구니에서 따로 넣습니다. 오늘 쓸 할인코드는 ${pName || '할인코드'} ${last.base}%입니다.`],
     ['추천인 코드를 넣으면 뭘 받나요?',
      `첫 구매가 12만원 이상이면 ${REF_BENEFIT}을 받습니다. 추천한 쪽은 적립금 5,000원을 받는 구조라, 이 사이트의 코드를 쓰면 그 적립금이 마프대란알리미에게 돌아갑니다. 구매 금액에는 차이가 없습니다.`],
+    ['마이프로틴 추천인 할인은 얼마인가요?',
+     '마이프로틴 안내에는 금액 없이 "첫 구매 12만원 이상이면 추가 할인 또는 기프트 증정"으로만 나와 있습니다. 시기에 따라 할인이나 사은품 중 하나가 붙습니다. 금액으로는 할인코드가 훨씬 크니, 추천인은 덤으로 챙기고 할인코드를 꼭 같이 넣으십시오.'],
+    ['신규가입 할인과 할인코드가 중복되나요?',
+     `됩니다. 추천인 혜택은 가입할 때 넣은 코드로 첫 구매에 붙고, 할인코드는 장바구니에서 따로 들어갑니다. 이달의 트렌드나 쇼핑지원금이 열려 있으면 그것까지 같이 받습니다.`],
+    ...(collab ? [[`${collabName} 추천인 코드도 있나요?`, `${collabName} 코드는 추천인 코드가 아니라 장바구니에 넣는 할인코드입니다. ${collabLine}`]] : []),
     ['추천인 코드가 적용이 안 돼요.',
      '같은 이메일이나 전화번호로 이미 가입한 적이 있으면 신규로 잡히지 않습니다. 가입 화면에서 코드 칸을 못 찾으면 앱과 웹 중 다른 쪽에서 시도해 보고, 그래도 안 되면 단톡방에 물어보십시오.'],
   ];
   page({
     file: 'referral.html', priority: 0.8, changefreq: 'weekly', current: 'referral.html',
-    title: `마이프로틴 추천인 코드 ${db.referral} (${Y(curYm)}) | 추천인 입력 방법 · ${REF_BENEFIT} · 할인코드 중복`,
-    keywords: ['마이프로틴 추천인 코드', '마이프로틴 추천코드', '마이프로틴 추천인 코드 입력', '마이프로틴 추천인 입력 방법', '마이프로틴 친구 추천', '마이프로틴 가입 혜택', '마이프로틴 신규가입 할인', '마이프로틴 첫 구매 할인'],
+    title: `마이프로틴 추천인 코드 ${db.referral} (${Y(curYm)}) | 추천인 할인 혜택 · 입력 방법 · 할인코드 중복`,
+    keywords: ['마이프로틴 추천인 할인', '마이프로틴 추천인 혜택', '마이프로틴 추천인 할인코드', '마이프로틴 신규가입 할인 중복', '마이프로틴 첫구매 쿠폰', '마프 추천인', ...(collab ? [`마이프로틴 추천인 코드 ${collabName}`] : []), '마이프로틴 추천인 코드', '마이프로틴 추천코드', '마이프로틴 추천인 코드 입력', '마이프로틴 추천인 입력 방법', '마이프로틴 친구 추천', '마이프로틴 가입 혜택', '마이프로틴 신규가입 할인', '마이프로틴 첫 구매 할인'],
     desc: `마이프로틴 추천인 코드 ${db.referral}. 처음 가입할 때 넣으면 ${REF_BENEFIT}을 받고, 할인코드(${pName || '할인코드'} ${last.base}%)와 같이 적용됩니다. 입력 위치, 가입부터 결제까지 순서, 안 될 때 확인할 것. ${dot(last.date)} 기준.`,
     ld: [crumbs([['홈', 'index.html'], ['마이프로틴 할인코드', 'code.html'], ['추천인 코드', 'referral.html']]), faqLd(REF_FAQ)],
     heroHtml: `
@@ -3588,6 +3913,20 @@ if (db.referral) {
 </div>
 </div>`,
     restHtml: `
+<section class="full">
+<h2>마이프로틴 추천인 할인 혜택</h2>
+<p class="lede">마이프로틴 친구 추천 안내 기준입니다. 받는 쪽 혜택은 금액이 정해져 있지 않고, 시기에 따라 추가 할인이나 사은품으로 붙습니다.</p>
+<table class="gdTbl">
+<thead><tr><th>누가</th><th>조건</th><th>받는 것</th></tr></thead>
+<tbody>
+<tr><td class="nw"><b>처음 가입하는 나</b></td><td data-h="조건">가입할 때 추천인 코드를 넣고, 첫 구매가 12만원 이상</td><td data-h="받는 것">${esc(REF_BENEFIT)}</td></tr>
+<tr><td class="nw"><b>추천한 사람</b></td><td data-h="조건">추천받은 친구의 첫 구매가 끝난 뒤</td><td data-h="받는 것">적립금 5,000원</td></tr>
+</tbody>
+</table>
+<p class="lede">할인코드와 이달의 트렌드, 쇼핑지원금은 추천인과 따로 붙습니다. 같이 되는 것과 안 되는 것은 아래 표에 정리했습니다.</p>
+${stackTable}
+</section>
+
 <section>
 <h2>마이프로틴 추천인 코드 입력 방법</h2>
 <ol class="steps">
@@ -3837,7 +4176,8 @@ if (hasIcon) write('manifest.webmanifest', JSON.stringify({
 // ── 사이트맵 · RSS · robots · CNAME ──
 // 데이터에서 사라진 달의 옛 월별 페이지는 지웁니다
 for (const f of fs.readdirSync(ROOT)) {
-  if (/^daeran-\d{4}-\d{2}\.html$/.test(f) && !built.some(b => b.file === f)) fs.unlinkSync(path.join(ROOT, f));
+  // 색인에서 뺀(noindex) 지난 달 페이지도 파일은 남깁니다. 이번 빌드에서 안 만든 달만 지웁니다
+  if (/^daeran-\d{4}-\d{2}\.html$/.test(f) && !madeFiles.has(f)) fs.unlinkSync(path.join(ROOT, f));
 }
 
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>

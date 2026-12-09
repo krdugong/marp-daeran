@@ -172,7 +172,9 @@
       "rate": 39,
       "note": "공식 코드보다 높은 전용 코드. 복사하면 자동으로 들어갑니다",
       "primary": true,
-      "secret": true
+      "secret": true,
+      "collab": "말왕TV",
+      "cartLabel": "마이프로틴X말왕TV"
     },
     {
       "label": "11.11 얼리 액세스 코드",
