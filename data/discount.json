@@ -229,6 +229,15 @@
       "cartLabel": "마이프로틴X말왕TV"
     },
     {
+      "label": "12.12 VIP 코드",
+      "code": "1212VIP",
+      "rate": 40,
+      "note": "장바구니 실측 40% (\"VIP 추가 40% 할인\") · 마프대란알리미 히든코드와 할인율이 같습니다",
+      "fixed": true,
+      "until": "2026-12-12",
+      "untilTime": "23:59"
+    },
+    {
       "label": "2026 마지막 마프대란 코드",
       "code": "MPDAY40",
       "rate": 40,
@@ -871,7 +880,7 @@
       "official": 38,
       "officialCode": "1212SALE",
       "source": "manual",
-      "note": "장바구니 실측(12월 11일 19:30): HORSEKING 40%, MPDAY40 40%, 1212SALE 38%"
+      "note": "장바구니 실측(12월 11일 19:30~20:30): 히든코드 40%, 1212VIP 40%, MPDAY40 40%, 1212SALE 38%"
     }
   ]
 }
