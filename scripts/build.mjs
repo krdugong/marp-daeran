@@ -115,6 +115,11 @@ const cycle = events.length > 1
   : null;
 
 const isDaeran = last.base >= TH;
+// 구매 안내 규칙(2026-12-11 사용자): 판매하는 사이트라 "기다리세요"로 구매를 미루지 않습니다.
+// 할인코드가 OK_NOW% 이상이면 대란이 아니어도 "지금 사도 됩니다", 그 아래면 "급하면 사도 되지만 더 좋은 할인이 나올 수 있습니다"로 씁니다.
+const OK_NOW = 37;
+const okNow = last.base >= OK_NOW;
+const laterTxt = (when) => okNow ? ` 지금 코드 ${last.base}%도 높은 편이라 필요하면 지금 사도 됩니다.` : ` 급하면 지금 사도 되지만, ${when}에 더 좋은 할인이 나올 수 있습니다.`;
 const gap = r1(TH - last.base);
 const lastEvent = recent[0];
 const daysSince = lastEvent ? daysBetween(lastEvent.end, last.date) : null;
@@ -498,7 +503,7 @@ function priceGauge(key = CHART_KEY) {
 </svg>
 <p class="lede">${isDaeran
     ? `지금이 대란가입니다. 역대 최저 대란가와 ${won(now - best)} 차이입니다.`
-    : `대란 기준 가격보다 <b>${won(now - th)}</b>, 역대 최저 대란가보다 ${won(now - best)} 비쌉니다.${sureNext ? ` 급하지 않으면 ${kdate(sureNext.date)} ${esc(sureNext.label)}까지 기다리는 편이 낫습니다.` : ' 급하지 않으면 다음 대란을 기다리는 편이 낫습니다.'}`}</p>
+    : `대란 기준 가격보다 <b>${won(now - th)}</b>, 역대 최저 대란가보다 ${won(now - best)} 비쌉니다.${laterTxt(sureNext ? `${kdate(sureNext.date)} ${esc(sureNext.label)}` : '다음 대란')}`}</p>
 </div>`;
 }
 
@@ -518,11 +523,12 @@ function lowGauge() {
   const tag = isDaeran ? '대란 중' : diff >= 1 ? '평소보다 좋음' : diff <= -1 ? '평소보다 낮음' : '평소 수준';
   const when = sureNext ? `${+sureNext.date.slice(8, 10)}일 대란` : '다음 대란';
   const left = sureNext ? daysBetween(last.date, sureNext.date) : null;
-  const head = buy && waitEv ? '지금 사도 됩니다' : buy ? '지금 사세요' : '기다리세요';
+  const head = buy && waitEv ? '지금 사도 됩니다' : buy ? '지금 사세요' : okNow ? '지금 사도 됩니다' : '급하면 사도 됩니다';
   const sub = isDaeran && waitEv ? `지금 사면 ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다. ${esc(waitEv.waitNote)}`
     : isDaeran ? `지금이 대란입니다. ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다.`
     : buy ? `지난 대란 평균(${dRate}%)만큼 할인 중입니다.`
-    : `${when}${left > 0 ? `(${left}일 뒤)` : ''}에 사면 ${josa(name, '이', '가')} <b>${won(now - dPrice)}</b> 더 쌉니다.`;
+    : okNow ? `지금 코드 ${last.base}%도 높은 편입니다. ${when}${left > 0 ? `(${left}일 뒤)` : ''}과 차이는 ${name} 기준 <b>${won(now - dPrice)}</b>입니다.`
+    : `다만 더 좋은 할인이 나올 수 있습니다. ${when}${left > 0 ? `(${left}일 뒤)` : ''}에 사면 ${josa(name, '이', '가')} <b>${won(now - dPrice)}</b> 더 쌉니다.`;
   const right = isDaeran ? ['코드 없이', null, reg] : buy ? null : [when, dRate, dPrice];
   const cell = (label, rate, price, hot) => `<div class="lgC${hot ? ' hot' : ''}"><span>${label}${rate != null ? ` <b>${rate}%</b>` : ''}</span><strong>${won(price)}</strong></div>`;
   return `<div class="lowG${buy ? ' buy' : ''}">
@@ -1443,7 +1449,7 @@ page({
     ? `할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}. 지금 사면 됩니다.`
     : `대란이 아닙니다. 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`}${official && extraOf(primary) ? ` 공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높습니다.` : ''}`}</p>
 ${!isDaeran && sureNext ? `<p class="lede next">${soonDd != null
-    ? `<b>${soonDd === 0 ? '오늘' : soonDd === 1 ? '내일' : `${soonDd}일 뒤`} ${kdate(sureNext.date)} ${esc(sureNext.label)} 대란</b>이 확정입니다. 급하지 않으면 ${soonDd <= 1 ? '하루' : '며칠'} 기다리는 쪽이 쌉니다.${sureOpen ? ` 코드는 ${sureOpen} 공개.` : ''}`
+    ? `<b>${soonDd === 0 ? '오늘' : soonDd === 1 ? '내일' : `${soonDd}일 뒤`} ${kdate(sureNext.date)} ${esc(sureNext.label)} 대란</b>이 확정입니다.${laterTxt('그날')}${sureOpen ? ` 코드는 ${sureOpen} 공개.` : ''}`
     : `다음 대란은 <b>${kdate(sureNext.date)} ${esc(sureNext.label)}</b>입니다. 전날 저녁부터 할인율이 바뀌니 장바구니를 미리 채워 두세요.`}${sureNext.page ? ` <a href="./${sureNext.page}">일정과 방법 보기 →</a>` : ''}</p>` : !isDaeran && announced ? `<p class="lede next">마이프로틴 공식 사이트에 ${esc(announced.label)} 예고(${kdate(announced.date)})가 올라와 있습니다.</p>` : ''}
 ${heroCta}
 <div class="sideStack">
@@ -1780,7 +1786,7 @@ if (PRODUCTS.length) {
     ['표시가와 정가는 뭐가 다른가요?',
      '정가는 줄이 그어진 가격이고, 표시가는 지금 화면에 보이는 가격입니다. 할인코드는 표시가에 적용되므로 이 표도 표시가 기준으로 계산했습니다.'],
     ['대란까지 기다리는 게 나을까요?',
-     isDaeran ? '지금이 대란이라 기다릴 필요가 없습니다.' : `차이가 몇천 원에서 1~2만 원 수준입니다. 지금 당장 필요하면 히든코드로 사고, 2.5kg 이상 대량 구매면 다음 대란(${sureNext ? (sureOpen ? `${sureOpen} 공개` : `${kdate(nextGuess)}, 확정`) : `예상일 ${nextGuess ? kdate(nextGuess) : '미정'}`})을 기다리는 편이 낫습니다.`],
+     isDaeran ? '지금이 대란이라 기다릴 필요가 없습니다.' : `차이가 몇천 원에서 1~2만 원 수준입니다.${laterTxt(`다음 대란(${sureNext ? (sureOpen ? `${sureOpen} 공개` : `${kdate(nextGuess)}, 확정`) : `예상일 ${nextGuess ? kdate(nextGuess) : '미정'}`})`)}${okNow ? '' : ' 2.5kg 이상 대량 구매라면 그때 사면 더 아낄 수 있습니다.'}`],
     ['가격 비교 사이트와 금액이 왜 다른가요?',
      '이 표는 맛별로 다른 표시가 중 가장 흔한 값을 골라 코드만 적용한 금액입니다. 세일 중인 맛이나 한정판은 표시가가 달라서 실제 결제 금액이 다를 수 있습니다. 정확한 금액은 계산기에 장바구니 금액을 넣어 확인하십시오.'],
   ];
@@ -3096,7 +3102,7 @@ ${more('iherb-jikgu.html')}
       ['할인코드 여러 개 같이 쓸 수 있나요?', '안 됩니다. 아이허브는 한 주문에 할인코드 하나만 들어가고, 두 번째 코드를 넣으면 앞 코드가 바뀝니다. 대신 상품 자체 세일가 위에는 코드가 겹칩니다. "추천인 코드와 할인코드를 순서대로 넣으면 중복된다"는 글도 있지만, 장바구니에서는 결국 하나만 남으니 할인 금액이 큰 쪽을 남기십시오.'],
       ...(newbie ? [[`처음 사는데 ${newbie.code}, ${best ? best.code : '다른 코드'} 중 뭘 써요?`, best && best.rate > newbie.rate ? `${best.code} 쪽이 ${best.rate - newbie.rate}%p 더 큽니다. ${best.until ? `${kdate(best.until)}까지는 ${best.code}, 그 뒤에는 ${newbie.code} 코드를 쓰면 됩니다.` : ''} 둘 다 일부 제품은 빠지니 장바구니에서 금액을 비교하십시오.` : `${newbie.code}(${newbie.rate}%) 코드가 가장 큽니다. 신규 고객만 되고 다른 할인과 중복되지 않습니다.`]] : []),
       ['블로그에 있는 GOLD120, KRNEW25 같은 코드는 뭔가요?', `${dot(checked)} 아이허브 공식 특가 페이지에는 없는 코드입니다. 예전 코드이거나 일부 사람에게만 열린 코드일 수 있고, 블로그마다 할인율도 다르게 적혀 있습니다. 넣어 보고 장바구니에 할인이 안 잡히면 위 공식 코드를 쓰십시오.`],
-      ...(inMonth(bfDate) ? [[`아이허브 ${yy} 블프는 언제예요? 지금 사도 되나요?`, `블랙프라이데이는 ${kdate(bfDate)}, 사이버먼데이는 ${kdate(cmDate)}입니다. 지난 4년 블프 주간 할인은 전 품목 25% 안팎이라${best ? ` 지금 ${best.code} ${best.rate}%와는 몇 %p 차이입니다. 급한 건 지금, 큰 장바구니는 블프 때 사는 편이 낫습니다.` : ' 큰 장바구니는 블프를 기다리는 편이 낫습니다.'} 지난 블프 기록은 아이허브 블프 페이지에 정리했습니다.`]] : []),
+      ...(inMonth(bfDate) ? [[`아이허브 ${yy} 블프는 언제예요? 지금 사도 되나요?`, `블랙프라이데이는 ${kdate(bfDate)}, 사이버먼데이는 ${kdate(cmDate)}입니다. 지난 4년 블프 주간 할인은 전 품목 25% 안팎이라${best ? ` 지금 ${best.code} ${best.rate}%와는 몇 %p 차이입니다. 급한 건 지금, 큰 장바구니는 블프 때 사는 편이 낫습니다.` : ' 급하면 지금 사도 되지만, 큰 장바구니는 블프 때 더 좋은 할인이 나올 수 있습니다.'} 지난 블프 기록은 아이허브 블프 페이지에 정리했습니다.`]] : []),
       ['아이허브 관세는 몇 달러부터 붙나요?', `영양제(건강기능식품)는 미국에서 보내도 물품값 ${IH_SHIP.customsUsd}달러를 넘으면 관세와 부가세가 붙습니다. 200달러라고 적힌 글이 많지만 그건 목록통관이 되는 일반 물품 이야기입니다. 건강기능식품은 한 번에 ${IH_SHIP.maxBottles}병까지입니다.`],
       ['아이허브 무료배송은 얼마부터예요?', IH_SHIP.freeShipKrw > 0 ? `${won(IH_SHIP.freeShipKrw)} 이상이면 무료배송입니다. 할인코드를 넣은 뒤 금액 기준이니, 코드를 넣고 무료배송 문구가 사라지지 않는지 보십시오.` : '장바구니에 무료배송까지 남은 금액이 표시됩니다.'],
     ];
@@ -3288,7 +3294,7 @@ for (const ym of monthPages) {
     [`마이프로틴 ${m}월 대란은 언제인가요?`,
      `아직 시작 전입니다.${cycle ? ` 올해 대란은 평균 ${cycle}일 간격으로 돌아왔고` : ''}${guessHere ? ` ${nextWhy(nextGuess)}` : cycle ? ' 아직 다음 예상 대란일은 안 잡혔습니다.' : ''}${season.length ? ` ${m}월에는 ${seasonShort} 행사가 있어 그 전후로 할인율이 오르는 경우가 많습니다.` : ''} 시작되면 이 페이지와 단톡방에 바로 올립니다.`],
     [`${m}월 대란 전에 지금 사도 되나요?`,
-     `지금 히든코드는 ${last.base}%입니다. 대란 때와 차이는 몇 %p라 당장 필요하면 지금 사도 손해가 크지 않습니다. 2.5kg 이상 대량 구매라면 ${season.length ? `${kdate(season[0].date)} 전후` : '다음 대란'}까지 기다리는 편이 낫습니다.`],
+     `지금 히든코드는 ${last.base}%입니다. 대란 때와 차이는 몇 %p라 당장 필요하면 지금 사도 손해가 크지 않습니다.${okNow ? '' : ` 2.5kg 이상 대량 구매라면 ${season.length ? `${kdate(season[0].date)} 전후` : '다음 대란'}에 더 좋은 할인이 나올 수 있습니다.`}`],
     [`${m}월 대란 할인율은 얼마나 되나요?`,
      `${knownRange ? `지금까지 대란 때 히든코드는 ${knownRange}였습니다.` : '아직 기록이 없습니다.'}${m === 11 ? ' 블랙프라이데이는 1년 중 할인이 가장 센 때라 이보다 높게 나올 수 있습니다.' : ''} 확정되면 이 페이지에 날짜별로 기록합니다.`],
   ] : [];
@@ -3327,7 +3333,7 @@ for (const ym of monthPages) {
     ...(curNext ? [[`${kdate(curNext.date)}(${curNext.label.replace(/\s*\(.*\)$/, '')})에 마이프로틴 행사하나요?`,
       /확정|예고/.test(curNext.label) ? `마이프로틴이 예고했습니다. ${curNext.note || ''}`.trim() : `${dot(last.date)} 기준 마이프로틴 공지는 아직 없습니다. ${curNext.note || ''} 행사가 열리면 그날 코드와 할인율을 이 페이지에 기록합니다.`.trim()]] : []),
     [`지금 살까요, 대란까지 기다릴까요?`,
-     isDaeran ? '지금이 대란이라 기다릴 이유가 없습니다.' : p90 ? `지금 코드 ${last.base}%와 지난 대란 평균 ${dRate}%의 차이는 ${r1(dRate - last.base)}%p로, ${p90.name} ${p90.size}(표시가 ${won(p90.price)}) 기준 ${won(p90.price * (dRate - last.base) / 100)}입니다. 당장 필요하면 지금 사고, 2.5kg 이상 몰아서 살 거면 대란을 기다리는 편이 낫습니다.` : ''],
+     isDaeran ? '지금이 대란이라 기다릴 이유가 없습니다.' : p90 ? `지금 코드 ${last.base}%와 지난 대란 평균 ${dRate}%의 차이는 ${r1(dRate - last.base)}%p로, ${p90.name} ${p90.size}(표시가 ${won(p90.price)}) 기준 ${won(p90.price * (dRate - last.base) / 100)}입니다. ${okNow ? '차이가 크지 않아 필요하면 지금 사도 됩니다.' : '급하면 지금 사도 되지만, 2.5kg 이상 몰아서 살 거면 대란에 더 좋은 할인이 나올 수 있습니다.'}` : ''],
   ].filter(([, a]) => a) : [];
   const curCodeSec = curCodeRuns.length ? `<section class="full">
 <h2>${m}월 할인코드</h2>
@@ -3515,7 +3521,7 @@ ${trend(day.slice(-90))}
 </section>` : ''}
 ${priceChart() ? `<section class="full">
 <h2>임팩트웨이 가격 흐름: 정상가 vs 할인코드 적용가</h2>
-<p class="lede">회색 선이 코드 넣기 전 가격, 진한 선이 그날 할인코드를 넣은 가격입니다. 주황 점이 대란 날 가격이라, 대란을 기다리면 얼마나 아끼는지 한눈에 보입니다.</p>
+<p class="lede">회색 선이 코드 넣기 전 가격, 진한 선이 그날 할인코드를 넣은 가격입니다. 주황 점이 대란 날 가격이라, 대란 날 사면 얼마나 아끼는지 한눈에 보입니다.</p>
 ${priceChart()}
 ${priceChartNote(CHART_KEY)}
 </section>` : ''}
@@ -3984,7 +3990,7 @@ ${kakaoBox}
     ['마이프로틴 블랙프라이데이 할인율은 얼마나 되나요?',
      `${knownRange ? `올해 평소 대란 때 히든코드는 ${knownRange}였습니다. ` : ''}블랙프라이데이는 1년 중 할인이 가장 센 때라 이보다 높게 나오는 경우가 많지만, 이 사이트는 확인된 숫자만 기록합니다. 확정되면 이 페이지와 11월 대란 페이지에 올립니다.`],
     ['블랙프라이데이 전에 사도 되나요?',
-     `지금 히든코드는 ${last.base}%입니다. 평소 대란과 블프의 차이는 몇 %p라 당장 먹을 게 없으면 지금 사도 손해가 크지 않습니다. 2.5kg 이상 대량 구매라면 ${kdate(bfWeekStart)} 전후까지 기다리는 편이 낫습니다.`],
+     `지금 히든코드는 ${last.base}%입니다. 평소 대란과 블프의 차이는 몇 %p라 당장 먹을 게 없으면 지금 사도 손해가 크지 않습니다.${okNow ? '' : ` 2.5kg 이상 대량 구매라면 ${kdate(bfWeekStart)} 전후에 더 좋은 할인이 나올 수 있습니다.`}`],
     ['블랙프라이데이와 마프대란은 뭐가 다른가요?',
      `마프대란은 할인코드가 ${TH}% 이상으로 올라가는 날을 구매자들이 부르는 말이고, 블랙프라이데이는 마이프로틴의 공식 행사입니다. 블프 주간은 대부분 대란 기준을 넘기 때문에 이 사이트에서는 그 기간도 대란으로 같이 기록합니다.`],
   ];
