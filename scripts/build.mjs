@@ -220,10 +220,11 @@ const kstNow = new Date(Date.now() + 9 * 3600e3).toISOString();
 const nowStamp = kstNow.slice(0, 10) + ' ' + kstNow.slice(11, 16);
 const nowDay = (() => { const n = new Date(Date.now() + 9 * 3600e3); const d = n.toISOString().slice(0, 10), hm = n.toISOString().slice(11, 16); const ext = (db.codes || []).some(c => c.until === d && c.untilTime && hm < c.untilTime); if (n.getUTCHours() >= ROLLOVER_HOUR && !ext) n.setUTCDate(n.getUTCDate() + 1); return n.toISOString().slice(0, 10); })();
 const codeDay = nowDay > last.date ? nowDay : last.date;
-// announced 에 waitNote 가 있으면 코드 공개 시각(openDate + time) 전까지는 대란이어도 "지금 사도 되지만 그때까지 기다려 보세요"로 안내합니다
+// announced 에 waitNote 가 있으면 코드 공개 시각(openDate + time) 전까지 "지금 사도 됩니다" + waitNote(지금 사야 받는 혜택·바뀌면 알림)로 안내합니다.
+// 규칙(2026-12-11 사용자): 코드가 이미 들어가는 때는 구매를 미루라는 말("기다려 보세요", "급하지 않으면 기다리세요")을 쓰지 않습니다.
 const waitEv = (db.announced || []).find(a => a.waitNote && a.time && nowStamp < `${a.openDate || a.date} ${a.time}`);
 const waitWhen = waitEv ? `${(waitEv.openDate || waitEv.date) === nowStamp.slice(0, 10) ? '오늘' : kdate(waitEv.openDate || waitEv.date)} ${hmK(waitEv.time)}` : '';
-const waitTxt = waitEv ? `지금 사도 되지만 ${waitWhen}까지 기다려 보세요. ${esc(waitEv.waitNote)}` : '';
+const waitTxt = waitEv ? `지금 사도 됩니다. ${esc(waitEv.waitNote)}` : '';
 const endStamp = c => `${c.until} ${c.untilTime || String(ROLLOVER_HOUR).padStart(2, '0') + ':00'}`;
 // pauseUntil("2026-11-30")을 넣은 코드는 그날까지 목록에서 잠시 빠집니다 (행사 전용 히든코드가 있을 때 상시 히든코드를 숨길 때 씀)
 const CODES = (db.codes || []).filter(c => (!c.until || (c.until >= codeDay && nowStamp < endStamp(c))) && !(c.pauseUntil && codeDay <= c.pauseUntil)).map(c => ({ ...c }));
@@ -517,8 +518,8 @@ function lowGauge() {
   const tag = isDaeran ? '대란 중' : diff >= 1 ? '평소보다 좋음' : diff <= -1 ? '평소보다 낮음' : '평소 수준';
   const when = sureNext ? `${+sureNext.date.slice(8, 10)}일 대란` : '다음 대란';
   const left = sureNext ? daysBetween(last.date, sureNext.date) : null;
-  const head = buy && waitEv ? `${waitWhen}까지 기다려 보세요` : buy ? '지금 사세요' : '기다리세요';
-  const sub = isDaeran && waitEv ? `지금 사도 ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 싸지만, ${esc(waitEv.waitNote)}`
+  const head = buy && waitEv ? '지금 사도 됩니다' : buy ? '지금 사세요' : '기다리세요';
+  const sub = isDaeran && waitEv ? `지금 사면 ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다. ${esc(waitEv.waitNote)}`
     : isDaeran ? `지금이 대란입니다. ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다.`
     : buy ? `지난 대란 평균(${dRate}%)만큼 할인 중입니다.`
     : `${when}${left > 0 ? `(${left}일 뒤)` : ''}에 사면 ${josa(name, '이', '가')} <b>${won(now - dPrice)}</b> 더 쌉니다.`;
@@ -1437,7 +1438,7 @@ page({
 <span class="state ${isDaeran ? 'on' : soonDd != null ? 'soon' : 'off'}">${isDaeran ? (waitEv ? `대란 시작 · ${hmK(waitEv.time)} 공식 코드 공개` : '지금 대란입니다') : soonDd != null ? `${soonDd === 0 ? '오늘 대란 예정' : soonDd === 1 ? '내일 대란' : `D-${soonDd} 대란 확정`} · ${kdate(sureNext.date)} ${esc(sureNext.label)}` : '지금은 대란이 아닙니다'}</span>
 <h1>오늘 마이프로틴 ${pName || '할인코드'} <span class="hl">${last.base}%</span></h1>
 <p class="lede answer">${isDaeran && waitEv
-    ? `${official && extraOf(primary) ? `공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높은 ${esc(primary.label || '할인코드')}입니다. ` : ''}지금 사도 되지만, 급하지 않으면 <b>${waitWhen}</b>까지 기다리세요. ${esc(waitEv.waitNote)}`
+    ? `${official && extraOf(primary) ? `공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높은 ${esc(primary.label || '할인코드')}입니다. ` : ''}<b>지금 사도 됩니다.</b> ${esc(waitEv.waitNote)}`
     : `${kdate(last.date)} 기준 ${isDaeran
     ? `할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}. 지금 사면 됩니다.`
     : `대란이 아닙니다. 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`}${official && extraOf(primary) ? ` 공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높습니다.` : ''}`}</p>
