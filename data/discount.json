@@ -220,22 +220,12 @@
   "codes": [
     {
       "label": "마프대란알리미 히든코드",
-      "code": "HORSEKING",
-      "rate": 40,
-      "note": "공식 코드 1212SALE(38%)보다 2%p 높은 전용 코드. 복사하면 자동으로 들어갑니다",
+      "code": "1212VIP",
+      "rate": 39,
+      "note": "공식 코드 1212SALE(38%)보다 1%p 높은 전용 코드. 복사하면 자동으로 들어갑니다",
       "primary": true,
       "secret": true,
-      "collab": "말왕TV",
-      "cartLabel": "마이프로틴X말왕TV"
-    },
-    {
-      "label": "12.12 VIP 코드",
-      "code": "1212VIP",
-      "rate": 40,
-      "note": "장바구니 실측 40% (\"VIP 추가 40% 할인\") · 마프대란알리미 히든코드와 할인율이 같습니다",
-      "fixed": true,
-      "until": "2026-12-12",
-      "untilTime": "23:59"
+      "fixed": true
     },
     {
       "label": "2026 마지막 마프대란 코드",
