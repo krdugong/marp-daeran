@@ -828,7 +828,16 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-si
 .rankTbl tr.low td{background:var(--accent-soft)}
 @media(min-width:720px){.mixMap{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:479px){.dvRow{grid-template-columns:minmax(84px,38%) 1fr 1fr}.dvName{font-size:12px}}
-@media(max-width:719px){.rankTbl th:last-child,.rankTbl td:last-child{display:none}.rankTbl td,.rankTbl th{padding:10px 8px;font-size:13px}}
+/* 폰: 순위표는 옆으로 밀지 않고 한 줄을 카드 하나로 (윗줄 순위·맛, 아랫줄 추천·비추·의견·점수·타기) */
+@media(max-width:719px){.rankTbl th:last-child,.rankTbl td:last-child{display:none}.rankTbl td,.rankTbl th{padding:10px 8px;font-size:13px}
+.rankTbl{overflow:visible!important}.rankTbl thead{display:none}.rankTbl tbody{display:block}
+.rankTbl tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 6px;margin:0 0 8px;padding:12px;border-radius:var(--r-sm);background:var(--surface)}
+.rankTbl tr.bg{background:var(--mint-soft)}.rankTbl tr.low{background:var(--accent-soft)}
+.rankTbl tr td,.rankTbl tr.bg td,.rankTbl tr.low td{background:none;border:0;padding:0;font-size:14px;line-height:1.4;white-space:normal}
+.rankTbl tr td:nth-child(1){grid-column:1;font-size:16px}
+.rankTbl tr td:nth-child(2){grid-column:2 / -1;font-weight:700;font-size:15px}
+.rankTbl tr td[data-label]:before{content:attr(data-label);display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.rankTbl tr td.n{text-align:left}}
 .gdTbl td{vertical-align:top}
 @media(max-width:719px){.gdTbl thead{display:none}.gdTbl,.gdTbl tbody,.gdTbl tr,.gdTbl td{display:block;width:auto}.gdTbl tr{padding:12px 0;border-bottom:1px solid rgba(0,0,0,.08)}.gdTbl td{padding:2px 0;border:0;white-space:normal}.gdTbl td[data-h]::before{content:attr(data-h) "  ";color:var(--muted);font-size:12px}}
 .rvRare{margin-top:14px}
@@ -875,11 +884,11 @@ footer nav a{text-decoration:none;color:var(--muted);font-weight:600}
 .tier .fl li{background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;display:flex;gap:6px;align-items:baseline}
 .tier .fl .fn{font-weight:700}
 .tier .fl .fp,.tier .fl .fnote{font-size:12px;color:var(--muted)}
-.cmts{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.cmts li{display:flex;gap:10px;align-items:baseline;padding:12px 14px;border-radius:var(--r-sm);background:var(--surface);font-size:15px;line-height:1.6}
+.cmts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.cmts li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-width:0;padding:12px 14px;border-radius:var(--r-sm);background:var(--surface);font-size:15px;line-height:1.6}
 .cmts li:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none;position:relative;top:-1px}
 .cmts li.good:before{background:var(--mint)}.cmts li.bad:before{background:var(--accent)}
-.cmts .fn{font-weight:700;white-space:nowrap}.cmts .fnote{color:var(--muted);font-size:13px}.cmts .fp{font-size:12px;color:var(--muted);white-space:nowrap}
+.cmts .fn{font-weight:700;white-space:nowrap}.cmts .fnote{color:var(--muted);font-size:13px;flex:1 1 12em;min-width:0;overflow-wrap:anywhere}.cmts .fp{font-size:12px;color:var(--muted);white-space:nowrap}
 .catalog{list-style:none;padding:0;margin:0;font-size:14px}
 .catalog li{padding:12px 0;border-bottom:1px solid var(--line);line-height:1.8}
 .catalog li:last-child{border-bottom:0}
@@ -1076,6 +1085,9 @@ h2{font-size:21px;line-height:1.35;margin:44px 0 12px}
 .cols > section > h2{font-size:21px}
 .cta.ghost{background:var(--page)}
 .cols > section .cta.ghost{background:var(--page)}
+/* 히어로는 바탕이 --page라 같은 색 ghost 버튼이 글자처럼 보임: 히어로 안에서는 흰 바탕에 옅은 테두리 */
+.hero .cta.ghost{background:var(--card);box-shadow:inset 0 0 0 1px var(--cardLine)}
+.hero .cta.ghost:hover{background:var(--surface-2)}
 .hero .stats,.hero .sideStack .stats,.hero details.more,.codeCard,.dealLine{background:var(--card);border:1px solid var(--cardLine)}
 details.more{background:var(--card);border:1px solid var(--cardLine)}
 /* 코드 목록: 왼쪽 큰 할인율, 가운데 이름, 오른쪽 복사 */
@@ -1956,7 +1968,7 @@ ${ranked.map((r, i) => `<div class="dvRow${r.beginner ? ' bg' : ''}" title="${es
   const rankTop = ranked.filter(r => net(r) > 0), rankBottom = [...ranked].filter(r => net(r) <= 0).reverse();
   const rankTable = ranked.length ? `<table class="rankTbl">
 <thead><tr><th>순위</th><th>맛</th><th class="n">추천</th><th class="n">비추</th><th class="n">의견</th><th class="n">점수</th><th>타기</th><th>한 줄</th></tr></thead>
-<tbody>${ranked.map((r, i) => `<tr${net(r) <= 0 ? ' class="low"' : r.beginner ? ' class="bg"' : ''}><td class="n"><b>${i + 1}</b></td><td class="nw">${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small> ${esc(r.product)}</small>` : ''}${r.gone ? '<small> · 지금 목록에 없음</small>' : ''}</td><td class="n">${r.good ?? 0}</td><td class="n">${r.bad ?? 0}</td><td class="n">${r.mentions}</td><td class="n">${r.score ?? '-'}</td><td class="nw">${r.mix && r.mix !== '모름' ? esc(r.mix) : '-'}</td><td>${esc(r.summary || '')}</td></tr>`).join('')}</tbody>
+<tbody>${ranked.map((r, i) => `<tr${net(r) <= 0 ? ' class="low"' : r.beginner ? ' class="bg"' : ''}><td class="n"><b>${i + 1}</b></td><td class="nw">${esc(r.flavor)}${r.product && r.product !== '임팩트웨이' ? `<small> ${esc(r.product)}</small>` : ''}${r.gone ? '<small> · 지금 목록에 없음</small>' : ''}</td><td class="n" data-label="추천">${r.good ?? 0}</td><td class="n" data-label="비추">${r.bad ?? 0}</td><td class="n" data-label="의견">${r.mentions}</td><td class="n" data-label="점수">${r.score ?? '-'}</td><td class="nw" data-label="타기">${r.mix && r.mix !== '모름' ? esc(r.mix) : '-'}</td><td>${esc(r.summary || '')}</td></tr>`).join('')}</tbody>
 </table>` : '';
   const chartSection = ranked.length ? `<section class="full">
 <h2>한눈에 보는 추천 vs 비추</h2>
@@ -2099,8 +2111,6 @@ ${kakaoBox}
 <p class="updated">${dot(TASTE.checked || TASTE.updated || last.date)} 기준 · ${esc(TASTE.sourceLine || '커뮤니티 글과 구매 리뷰')}</p>
 <p class="lede answer">${rankTop.length ? `1위는 <b>${esc(rankTop[0].flavor)}</b>(추천 ${rankTop[0].good}, 비추 ${rankTop[0].bad ?? 0})입니다. ${rankTop.slice(1, 4).map(r => esc(r.flavor)).join(', ')}이 뒤를 잇고, ` : ''}${rankBottom.length ? `${rankBottom.slice(0, 3).map(r => esc(r.flavor)).join(', ')}은 비추가 더 많았습니다. ` : ''}네이버 블로그·카페, 디시, 마이프로틴 구매 리뷰에서 맛 이름이 나온 의견을 세어 추천이 비추보다 많은 순으로 줄 세웠습니다.</p>
 ${heroCta}
-<a class="cta ghost" href="./taste.html">맛별 후기 전부 보기 (맛 추천 페이지)</a>
-${TASTE_LINKS.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
 </div>
 <div class="heroSide">
 <dl class="stats">
@@ -2132,6 +2142,7 @@ ${faqHtml(RANK_FAQ)}
 <section>
 <h2>관련 페이지</h2>
 <a class="cta ghost" href="./taste.html">마이프로틴 맛 추천 · 맛별 후기와 등급표</a>
+${TASTE_LINKS.map(g => `<a class="cta ghost" href="./${esc(g.file)}">${esc(g.h1)}</a>`).join('\n')}
 <a class="cta ghost" href="./wpc-wpi.html">임팩트웨이 vs 아이솔레이트 뭘 살까</a>
 <a class="cta ghost" href="./price.html">250g과 2.5kg 대란 가격 차이 보기</a>
 <a class="cta ghost" href="./code.html">오늘 쓸 수 있는 할인코드</a>
