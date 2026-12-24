@@ -96,7 +96,9 @@ const HISTORY = (db.history || []).map(h => ({ start: h.start, end: h.end || h.s
 // 자동 수집 날짜는 "1개월 전" 같은 표기로 계산한 대략값이라, history 에 적힌 가장 최근 영상보다 새 영상만 씁니다 (옛 영상이 엉뚱한 달에 붙지 않게)
 const HIST_LAST = HISTORY.flatMap(h => h.videos).reduce((m, v) => v.date > m ? v.date : m, '');
 const YT_AUTO = fs.existsSync(path.join(ROOT, 'data/youtube.json')) ? (readJson('data/youtube.json').videos || []).filter(v => v.date > HIST_LAST) : [];
-const allVideos = (() => { const seen = new Set(), out = []; for (const v of [...HISTORY.flatMap(h => h.videos), ...YT_AUTO]) if (v.id && !seen.has(v.id)) { seen.add(v.id); out.push(v); } return out.sort((a, b) => a.date.localeCompare(b.date)); })();
+// 영상 제목에 히든코드 글자가 들어 있으면 화면에는 '히든코드'로만 보입니다 (codes 의 secret 규칙과 같게)
+const maskSecret = (t) => (db.codes || []).filter(c => c.secret && c.code).reduce((x, c) => x.replaceAll(c.code, '히든코드'), t || '');
+const allVideos = (() => { const seen = new Set(), out = []; for (const v of [...HISTORY.flatMap(h => h.videos), ...YT_AUTO]) if (v.id && !seen.has(v.id)) { seen.add(v.id); out.push({ ...v, title: maskSecret(v.title) }); } return out.sort((a, b) => a.date.localeCompare(b.date)); })();
 
 const liveEvents = [];
 for (const d of day) {
@@ -115,6 +117,9 @@ const cycle = events.length > 1
   : null;
 
 const isDaeran = last.base >= TH;
+// 준대란(2026-12-24 사용자): 대란 기준(39%)에는 닿았지만 큰 대란보다 한 단계 낮은 행사. announced 에 semi:true 와 end 를 넣으면 그 기간에는 '준대란'으로 부릅니다
+const semiEv = isDaeran ? (db.announced || []).find(a => a.semi && a.date <= last.date && (a.end || a.date) >= last.date) || null : null;
+const DW = semiEv ? '준대란' : '대란';
 // 구매 안내 규칙(2026-12-11 사용자): 판매하는 사이트라 "기다리세요"로 구매를 미루지 않습니다.
 // 할인코드가 OK_NOW% 이상이면 대란이 아니어도 "지금 사도 됩니다", 그 아래면 "급하면 사도 되지만 더 좋은 할인이 나올 수 있습니다"로 씁니다.
 const OK_NOW = 37;
@@ -204,7 +209,7 @@ const seasonal = ym => {
   // 마이프로틴이 예고한 행사는 같은 날 항목을 덮어쓰고, 없으면 추가합니다
   for (const a of db.announced || []) {
     if (!a.date || ymOf(a.date) !== ym) continue;
-    const hit = list.find(x => x.date === a.date), it = { ...a, label: `${a.label} (${a.sure ? '대란 확정' : '마이프로틴 예고'})`, link: a.page || hit?.link };
+    const hit = list.find(x => x.date === a.date), it = { ...a, label: `${a.label} (${a.semi ? '준대란' : a.sure ? '대란 확정' : '마이프로틴 예고'})`, link: a.page || hit?.link };
     if (hit) Object.assign(hit, it); else list.push(it);
   }
   return list.sort((a, b) => a.date.localeCompare(b.date));
@@ -486,7 +491,7 @@ function priceGauge(key = CHART_KEY) {
   if (reg == null || peak == null) return '';
   const best = reg * (1 - peak / 100), th = reg * (1 - TH / 100), now = reg * (1 - last.base / 100);
   const near = !isDaeran && last.base >= TH - 2;
-  const badge = isDaeran ? ['on', '대란가'] : near ? ['near', '대란 근처'] : ['off', '평소 가격'];
+  const badge = isDaeran ? ['on', `${DW}가`] : near ? ['near', '대란 근처'] : ['off', '평소 가격'];
   const W = 640, H = 122, L = 14, R = 14;
   const lo = best - 3000, hi = reg;
   const x = v => L + ((v - lo) / (hi - lo)) * (W - L - R);
@@ -520,12 +525,12 @@ function lowGauge() {
   const name = key.replace('프로틴 ', '');
   const now = reg * (1 - last.base / 100), dPrice = reg * (1 - dRate / 100);
   const buy = isDaeran || last.base >= dRate;
-  const tag = isDaeran ? '대란 중' : diff >= 1 ? '평소보다 좋음' : diff <= -1 ? '평소보다 낮음' : '평소 수준';
+  const tag = isDaeran ? `${DW} 중` : diff >= 1 ? '평소보다 좋음' : diff <= -1 ? '평소보다 낮음' : '평소 수준';
   const when = sureNext ? `${+sureNext.date.slice(8, 10)}일 대란` : '다음 대란';
   const left = sureNext ? daysBetween(last.date, sureNext.date) : null;
   const head = buy && waitEv ? '지금 사도 됩니다' : buy ? '지금 사세요' : okNow ? '지금 사도 됩니다' : '급하면 사도 됩니다';
   const sub = isDaeran && waitEv ? `지금 사면 ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다. ${esc(waitEv.waitNote)}`
-    : isDaeran ? `지금이 대란입니다. ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다.`
+    : isDaeran ? `지금이 ${DW}입니다. ${josa(name, '이', '가')} 정가보다 <b>${won(reg - now)}</b> 쌉니다.`
     : buy ? `지난 대란 평균(${dRate}%)만큼 할인 중입니다.`
     : okNow ? `지금 코드 ${last.base}%도 높은 편입니다. ${when}${left > 0 ? `(${left}일 뒤)` : ''}과 차이는 ${name} 기준 <b>${won(now - dPrice)}</b>입니다.`
     : `다만 더 좋은 할인이 나올 수 있습니다. ${when}${left > 0 ? `(${left}일 뒤)` : ''}에 사면 ${josa(name, '이', '가')} <b>${won(now - dPrice)}</b> 더 쌉니다.`;
@@ -1447,18 +1452,18 @@ const HOME_FAQ = [
 page({
   file: 'index.html', priority: 1.0, changefreq: 'daily', current: '',
   // 구글 검색어 1위가 '마프대란'(서치콘솔 2026-11): 제목 맨 앞에 두고 오늘 할인율을 숫자로 보여 클릭을 늘립니다
-  title: `${isDaeran ? `마프대란 진행 중 ${last.base}%` : `마프대란 언제? 오늘 할인코드 ${last.base}%`} | 마이프로틴 대란·${M(curYm)}월 할인코드 - ${SITE.brand}`,
+  title: `${isDaeran ? (semiEv ? `마프대란 지금은 준대란 ${last.base}%` : `마프대란 진행 중 ${last.base}%`) : `마프대란 언제? 오늘 할인코드 ${last.base}%`} | 마이프로틴 대란·${M(curYm)}월 할인코드 - ${SITE.brand}`,
   keywords: ['마프대란', '마프 대란', '마이프로틴 대란', '프로티파이', '마이프로틴 대란 일정', '마프대란 일정', '마이프로틴 대란 날짜', '마이프로틴 할인 기간', '마프대란알리미', `마이프로틴 대란 ${M(curYm)}월`, `마이프로틴 할인 ${M(curYm)}월`],
-  desc: `마프대란(마이프로틴 대란)을 매일 판정합니다. ${kdate(last.date)} 기준 ${codeWord}, 숨은 할인 포함 ${pct(last.eff)}${isDaeran ? '로 지금 대란입니다.' : `이고, 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`} 이번 달 할인코드와 마프대란 일정을 매일 정리합니다.`,
+  desc: `마프대란(마이프로틴 대란)을 매일 판정합니다. ${kdate(last.date)} 기준 ${codeWord}, 숨은 할인 포함 ${pct(last.eff)}${isDaeran ? `로 지금 ${DW}입니다.` : `이고, 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`} 이번 달 할인코드와 마프대란 일정을 매일 정리합니다.`,
   ld: [faqLd(HOME_FAQ), ...(latestVideo && latestVideo.title && latestVideo.date ? [videoLd(latestVideo)] : [])],
   heroHtml: `
 <div class="hero">
-<span class="state ${isDaeran ? 'on' : soonDd != null ? 'soon' : 'off'}">${isDaeran ? (waitEv ? `대란 시작 · ${hmK(waitEv.time)} 공식 코드 공개` : '지금 대란입니다') : soonDd != null ? `${soonDd === 0 ? '오늘 대란 예정' : soonDd === 1 ? '내일 대란' : `D-${soonDd} 대란 확정`} · ${kdate(sureNext.date)} ${esc(sureNext.label)}` : '지금은 대란이 아닙니다'}</span>
+<span class="state ${isDaeran ? 'on' : soonDd != null ? 'soon' : 'off'}">${isDaeran ? (waitEv ? `대란 시작 · ${hmK(waitEv.time)} 공식 코드 공개` : (semiEv ? `지금 준대란입니다 · ${esc(semiEv.label)}` : '지금 대란입니다')) : soonDd != null ? `${soonDd === 0 ? '오늘 대란 예정' : soonDd === 1 ? '내일 대란' : `D-${soonDd} 대란 확정`} · ${kdate(sureNext.date)} ${esc(sureNext.label)}` : '지금은 대란이 아닙니다'}</span>
 <h1>오늘 마이프로틴 ${pName || '할인코드'} <span class="hl">${last.base}%</span></h1>
 <p class="lede answer">${isDaeran && waitEv
     ? `${official && extraOf(primary) ? `공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높은 ${esc(primary.label || '할인코드')}입니다. ` : ''}<b>지금 사도 됩니다.</b> ${esc(waitEv.waitNote)}`
     : `${kdate(last.date)} 기준 ${isDaeran
-    ? `할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}. 지금 사면 됩니다.`
+    ? `할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}. ${semiEv ? `${esc(semiEv.label)} 준대란이라 ` : ''}지금 사면 됩니다.`
     : `대란이 아닙니다. 대란 기준 ${TH}%까지 ${gap}%p 남았습니다.`}${official && extraOf(primary) ? ` 공식 코드 ${official.code}(${official.rate}%)보다 ${extraOf(primary)}%p 높습니다.` : ''}`}</p>
 ${!isDaeran && sureNext ? `<p class="lede next">${soonDd != null
     ? `<b>${soonDd === 0 ? '오늘' : soonDd === 1 ? '내일' : `${soonDd}일 뒤`} ${kdate(sureNext.date)} ${esc(sureNext.label)} 대란</b>이 확정입니다.${laterTxt('그날')}${sureOpen ? ` 코드는 ${sureOpen} 공개.` : ''}`
@@ -1467,9 +1472,9 @@ ${heroCta}
 <div class="sideStack">
 ${dealLine}
 <dl class="stats">
-  <div><dt>${isDaeran ? '이번 대란' : '마지막 대란'}</dt><dd>${lastEvent ? (isDaeran ? `${kdate(lastEvent.start)} 시작` : kdate(lastEvent.end)) : '기록 없음'}</dd></div>
+  <div><dt>${isDaeran ? `이번 ${DW}` : '마지막 대란'}</dt><dd>${lastEvent ? (isDaeran ? `${kdate(lastEvent.start)} 시작` : kdate(lastEvent.end)) : '기록 없음'}</dd></div>
   <div><dt>평균 주기</dt><dd>${cycle ? `약 ${cycle}일` : '집계 중'}</dd></div>
-  <div><dt>${isDaeran ? (waitEv ? '공식 코드 공개' : '지금') : sureNext ? '다음 대란' : '다음 예상 대란'}</dt><dd>${isDaeran ? (waitEv ? waitWhen : '대란 진행 중') : nextGuess ? `${kdate(nextGuess)}${GUESS_TAG}` : '-'}</dd></div>${announced && !sureNext ? `
+  <div><dt>${isDaeran ? (waitEv ? '공식 코드 공개' : '지금') : sureNext ? '다음 대란' : '다음 예상 대란'}</dt><dd>${isDaeran ? (waitEv ? waitWhen : `${DW} 진행 중`) : nextGuess ? `${kdate(nextGuess)}${GUESS_TAG}` : '-'}</dd></div>${announced && !sureNext ? `
   <div><dt>예고된 행사</dt><dd>${kdate(announced.date)}<small class="aiTag">${esc(announced.label)} · 마이프로틴 예고</small></dd></div>` : ''}
 </dl>
 ${otherCodesBox}
@@ -1639,7 +1644,7 @@ ${(() => { const v = allVideos.find(x => /쇼핑지원금 신청/.test(x.title))
 
 <section>
 <h2>지금이 살 때일까</h2>
-<p class="lede">${isDaeran ? `지금은 대란입니다. 할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}.${waitTxt ? ` ${waitTxt}` : ''}` : `지금은 대란이 아닙니다. 할인코드 기준 대란(${TH}%)까지 ${gap}%p 남았습니다.`}${nextGuess ? ` ${nextWhy(nextGuess)}` : ''}</p>
+<p class="lede">${isDaeran ? `지금은 ${DW}입니다. 할인코드 ${last.base}%로 대란 기준 ${TH}%${last.base > TH ? "를 넘었습니다" : "에 닿았습니다"}.${waitTxt ? ` ${waitTxt}` : ''}` : `지금은 대란이 아닙니다. 할인코드 기준 대란(${TH}%)까지 ${gap}%p 남았습니다.`}${nextGuess ? ` ${nextWhy(nextGuess)}` : ''}</p>
 <a class="cta ghost" href="./">오늘 할인율 자세히 보기</a>
 <a class="cta ghost" href="./${monthFile(curYm)}">${M(curYm)}월 대란 정리 보기</a>
 <a class="cta ghost" href="./cheap-guide.html">마이프로틴 싸게 사는 법</a>
@@ -1687,7 +1692,7 @@ ${heroCta}
 <dl class="stats">
   <div><dt>오늘 할인코드</dt><dd>${last.base}%</dd></div>
   <div><dt>대란 기준</dt><dd>${TH}%</dd></div>
-  <div><dt>${isDaeran ? '지금' : sureNext ? '다음 대란' : '다음 예상 대란'}</dt><dd>${isDaeran ? '대란 중' : nextGuess ? kdate(nextGuess) : '-'}</dd></div>
+  <div><dt>${isDaeran ? '지금' : sureNext ? '다음 대란' : '다음 예상 대란'}</dt><dd>${isDaeran ? `${DW} 중` : nextGuess ? kdate(nextGuess) : '-'}</dd></div>
 </dl>
 </div>
 </div>`,
@@ -1798,7 +1803,7 @@ if (PRODUCTS.length) {
     ['표시가와 정가는 뭐가 다른가요?',
      '정가는 줄이 그어진 가격이고, 표시가는 지금 화면에 보이는 가격입니다. 할인코드는 표시가에 적용되므로 이 표도 표시가 기준으로 계산했습니다.'],
     ['대란까지 기다리는 게 나을까요?',
-     isDaeran ? '지금이 대란이라 기다릴 필요가 없습니다.' : `차이가 몇천 원에서 1~2만 원 수준입니다.${laterTxt(`다음 대란(${sureNext ? (sureOpen ? `${sureOpen} 공개` : `${kdate(nextGuess)}, 확정`) : `예상일 ${nextGuess ? kdate(nextGuess) : '미정'}`})`)}${okNow ? '' : ' 2.5kg 이상 대량 구매라면 그때 사면 더 아낄 수 있습니다.'}`],
+     isDaeran ? `지금이 ${DW}이라 기다릴 필요가 없습니다.` : `차이가 몇천 원에서 1~2만 원 수준입니다.${laterTxt(`다음 대란(${sureNext ? (sureOpen ? `${sureOpen} 공개` : `${kdate(nextGuess)}, 확정`) : `예상일 ${nextGuess ? kdate(nextGuess) : '미정'}`})`)}${okNow ? '' : ' 2.5kg 이상 대량 구매라면 그때 사면 더 아낄 수 있습니다.'}`],
     ['가격 비교 사이트와 금액이 왜 다른가요?',
      '이 표는 맛별로 다른 표시가 중 가장 흔한 값을 골라 코드만 적용한 금액입니다. 세일 중인 맛이나 한정판은 표시가가 달라서 실제 결제 금액이 다를 수 있습니다. 정확한 금액은 계산기에 장바구니 금액을 넣어 확인하십시오.'],
   ];
@@ -3340,11 +3345,11 @@ for (const ym of monthPages) {
     [`${m}월 마이프로틴 할인코드는 뭘 쓰면 되나요?`,
      `오늘(${kdate(last.date)}) 가장 높은 건 ${pName || '할인코드'} ${last.base}%입니다.${official ? ` 공식 코드 ${official.code}는 ${official.rate}%입니다.` : ''} 대란 때는 코드 이름과 할인율이 바뀌니, 예전 코드를 넣지 말고 그날 코드를 확인하십시오.`],
     [`${m}월 대란은 언제인가요?`,
-     isDaeran ? `지금이 대란입니다. 할인코드 ${last.base}%로 대란 기준 ${TH}% 이상입니다.` : `아직 확정된 날짜는 없습니다.${nextGuess ? ` ${nextWhy(nextGuess)}` : ''}${season.length && !seasonNext ? ` ${m}월에 체크할 날은 ${seasonShort}입니다.` : ''} 할인코드가 ${TH}% 이상으로 오르면 이 페이지와 단톡방에 바로 올립니다.`],
+     isDaeran ? `지금이 ${DW}입니다. 할인코드 ${last.base}%로 대란 기준 ${TH}% 이상입니다.` : `아직 확정된 날짜는 없습니다.${nextGuess ? ` ${nextWhy(nextGuess)}` : ''}${season.length && !seasonNext ? ` ${m}월에 체크할 날은 ${seasonShort}입니다.` : ''} 할인코드가 ${TH}% 이상으로 오르면 이 페이지와 단톡방에 바로 올립니다.`],
     ...(curNext ? [[`${kdate(curNext.date)}(${curNext.label.replace(/\s*\(.*\)$/, '')})에 마이프로틴 행사하나요?`,
       /확정|예고/.test(curNext.label) ? `마이프로틴이 예고했습니다. ${curNext.note || ''}`.trim() : `${dot(last.date)} 기준 마이프로틴 공지는 아직 없습니다. ${curNext.note || ''} 행사가 열리면 그날 코드와 할인율을 이 페이지에 기록합니다.`.trim()]] : []),
     [`지금 살까요, 대란까지 기다릴까요?`,
-     isDaeran ? '지금이 대란이라 기다릴 이유가 없습니다.' : p90 ? `지금 코드 ${last.base}%와 지난 대란 평균 ${dRate}%의 차이는 ${r1(dRate - last.base)}%p로, ${p90.name} ${p90.size}(표시가 ${won(p90.price)}) 기준 ${won(p90.price * (dRate - last.base) / 100)}입니다. ${okNow ? '차이가 크지 않아 필요하면 지금 사도 됩니다.' : '급하면 지금 사도 되지만, 2.5kg 이상 몰아서 살 거면 대란에 더 좋은 할인이 나올 수 있습니다.'}` : ''],
+     isDaeran ? `지금이 ${DW}이라 기다릴 이유가 없습니다.` : p90 ? `지금 코드 ${last.base}%와 지난 대란 평균 ${dRate}%의 차이는 ${r1(dRate - last.base)}%p로, ${p90.name} ${p90.size}(표시가 ${won(p90.price)}) 기준 ${won(p90.price * (dRate - last.base) / 100)}입니다. ${okNow ? '차이가 크지 않아 필요하면 지금 사도 됩니다.' : '급하면 지금 사도 되지만, 2.5kg 이상 몰아서 살 거면 대란에 더 좋은 할인이 나올 수 있습니다.'}` : ''],
   ].filter(([, a]) => a) : [];
   const curCodeSec = curCodeRuns.length ? `<section class="full">
 <h2>${m}월 할인코드</h2>
@@ -3488,7 +3493,7 @@ const evDays = events.map(e => e.days).filter(Boolean);
 const recYm = ymOf(events[0]?.start || rows[0].date);
 const DAERAN_FAQ = [
   ['마이프로틴 다음 대란은 언제인가요?',
-   `${isDaeran ? '지금 대란이 진행 중입니다. ' : sureNext ? `다음 대란은 ${kdate(sureNext.date)} ${sureNext.label}입니다.${sureOpen ? ` 할인코드는 ${sureOpen}에 공개되고, 히든코드와 최대할인조합은 ${SITE.brand}가 가장 빠르게 공개할 예정입니다.` : ''} ` : nextGuess ? `평균 주기(약 ${cycle}일)로 단순 계산하면 ${kdate(nextGuess)} 전후입니다. ` : ''}마이프로틴은 대란 날짜를 미리 공지하지 않습니다.${schedNamed.length ? ` 다만 ${schedNamed.slice(0, 3).map(s => `${kdate(s.date)} ${s.label}`).join(', ')}처럼 행사가 걸리는 날은 미리 체크해 둘 만합니다.` : ''} 시작되면 이 사이트와 단톡방에 바로 올립니다.`],
+   `${isDaeran ? `지금 ${DW}이 진행 중입니다. ` : sureNext ? `다음 대란은 ${kdate(sureNext.date)} ${sureNext.label}입니다.${sureOpen ? ` 할인코드는 ${sureOpen}에 공개되고, 히든코드와 최대할인조합은 ${SITE.brand}가 가장 빠르게 공개할 예정입니다.` : ''} ` : nextGuess ? `평균 주기(약 ${cycle}일)로 단순 계산하면 ${kdate(nextGuess)} 전후입니다. ` : ''}마이프로틴은 대란 날짜를 미리 공지하지 않습니다.${schedNamed.length ? ` 다만 ${schedNamed.slice(0, 3).map(s => `${kdate(s.date)} ${s.label}`).join(', ')}처럼 행사가 걸리는 날은 미리 체크해 둘 만합니다.` : ''} 시작되면 이 사이트와 단톡방에 바로 올립니다.`],
   ['마이프로틴 대란 주기는 얼마나 되나요?',
    cycle ? `${Y(recYm)}년 ${M(recYm)}월부터 기록한 대란 ${events.length}회를 보면 평균 ${cycle}일 간격입니다. 평균은 참고용이고, 11.11이나 블랙프라이데이처럼 행사가 있는 달은 평균과 다르게 올 수 있습니다.` : '아직 주기를 계산할 만큼 기록이 쌓이지 않았습니다.'],
   ['마이프로틴 할인 기간은 얼마나 되나요?',
