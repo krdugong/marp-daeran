@@ -942,9 +942,8 @@
     },
     {
       "date": "2026-12-24",
-      "base": 37,
-      "official": 35,
-      "officialCode": "MP35",
+      "base": 39,
+      "official": 37,
       "source": "auto"
     }
   ]
