@@ -1033,6 +1033,13 @@
       "official": 37,
       "officialCode": "MERRY37",
       "source": "manual"
+    },
+    {
+      "date": "2026-12-26",
+      "base": 37,
+      "official": 35,
+      "officialCode": "MP35",
+      "source": "auto"
     }
   ]
 }
