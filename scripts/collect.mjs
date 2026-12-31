@@ -133,6 +133,8 @@ const row = manual ? { date, base: rate, source: 'manual' } : { date, base: rate
 
 if (i >= 0) {
   const prev = db.entries[i];
+  // 장바구니에서 직접 재서 적은 값은 배너 숫자로 덮어쓰지 않습니다
+  if (!manual && prev.source === 'manual') { console.log('직접 확인한 값이 있어 유지합니다.'); process.exit(0); }
   const prevRate = prev.base ?? prev.rate;
   // 할인율이 같아도, 자동 기록에 공식 코드 이름이 없거나 바뀌었으면 고쳐 씁니다
   const newCode = !manual && prev.source === 'auto' && rate === prevRate && officialCode && prev.officialCode !== officialCode;
