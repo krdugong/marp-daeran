@@ -1183,6 +1183,12 @@
       "official": 38,
       "officialCode": "HAPPY2027",
       "source": "manual"
+    },
+    {
+      "date": "2027-01-02",
+      "base": 41,
+      "official": 39,
+      "source": "auto"
     }
   ],
   "hot": {
