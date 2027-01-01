@@ -344,10 +344,9 @@
       "label": "팬카페 코드",
       "code": "FANCAFE",
       "rate": 37,
-      "note": "마이프로틴 팬카페 코드 · 12월 31일 저녁 장바구니에서 추가 37% 적용 확인",
+      "note": "2027년 1월 1일 오전 장바구니에서 비활성 확인",
       "fixed": true,
-      "until": "2027-01-01",
-      "untilTime": "23:59"
+      "until": "2026-12-31"
     },
     {
       "label": "마프대란알리미 히든코드",
@@ -381,18 +380,17 @@
       "label": "팬카페 코드",
       "code": "FANCAFE",
       "rate": 37,
-      "note": "마이프로틴 팬카페 코드 · 12월 25일 낮 장바구니에서 다시 확인",
+      "note": "2027년 1월 1일 오전 장바구니에서 비활성 확인",
       "fixed": true,
-      "until": "2026-12-25",
-      "untilTime": "23:59"
+      "until": "2026-12-31"
     },
     {
       "label": "팬카페 코드",
       "code": "FANCAFE",
       "rate": 36,
-      "note": "마이프로틴 팬카페 코드",
+      "note": "2027년 1월 1일 오전 장바구니에서 비활성 확인",
       "fixed": true,
-      "pauseUntil": "2027-01-01"
+      "until": "2026-12-31"
     },
     {
       "label": "2026 마지막 마프대란 코드",
@@ -1186,5 +1184,52 @@
       "officialCode": "HAPPY2027",
       "source": "manual"
     }
-  ]
+  ],
+  "hot": {
+    "date": "2027-01-01",
+    "until": "2027-01-01 23:59",
+    "title": "해피뉴이어 타임세일 HOT 상품",
+    "items": [
+      {
+        "name": "프로틴 브라우니",
+        "size": "초콜렛 · 75g×12",
+        "price": 46000,
+        "rrp": 49900,
+        "url": "https://www.myprotein.co.kr/p/sports-nutrition/protein-brownie/11094927/",
+        "slug": "brownie"
+      },
+      {
+        "name": "임팩트 프리-워크아웃",
+        "size": "43회분",
+        "price": 35900,
+        "rrp": 49900,
+        "url": "https://www.myprotein.co.kr/p/sports-nutrition/impact-pre-workout/17165721/",
+        "slug": "preworkout"
+      },
+      {
+        "name": "임팩트 웨이 프로틴 밀크쉐이크",
+        "size": "900g",
+        "price": 94900,
+        "rrp": 100900,
+        "url": "https://www.myprotein.co.kr/p/sports-nutrition/impact-whey-protein-milkshake/17755445/",
+        "slug": "milkshake"
+      },
+      {
+        "name": "크레아틴 구미",
+        "size": "90개 · 레몬",
+        "price": 36900,
+        "rrp": 80600,
+        "url": "https://www.myprotein.co.kr/p/sports-nutrition/creatine-gummies/13528283/",
+        "slug": "creatine-gummies"
+      },
+      {
+        "name": "베르베린 캡슐",
+        "size": "30캡슐",
+        "price": 19900,
+        "rrp": 29900,
+        "url": "https://www.myprotein.co.kr/p/sports-nutrition/berberine-capsules/17164965/",
+        "slug": "berberine"
+      }
+    ]
+  }
 }

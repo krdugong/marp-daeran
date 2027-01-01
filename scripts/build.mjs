@@ -382,6 +382,17 @@ const priceRows = list => `<table class="pt">
 }).join('')}</tbody>
 </table>`;
 
+// 행사 메일의 HOT 상품 (data/discount.json 의 hot). until(한국시간) 이 지나면 자동으로 사라집니다
+const hotBand = db.hot && nowStamp < db.hot.until ? `<section class="full">
+<h2>${esc(db.hot.title)}</h2>
+<p class="lede">${dot(db.hot.date)} 오전 마이프로틴 표시가입니다. 할인코드를 넣기 전 금액이고, 행사는 오늘 밤 11시 59분 종료 예정입니다.</p>
+<table class="pt">
+<thead><tr><th>제품</th><th class="n">표시가</th><th class="n">정가</th></tr></thead>
+<tbody>${db.hot.items.map(p => `<tr><td><a href="${esc(mpLink('pt-PAGE-hot', p.url, p.slug))}" target="_blank" rel="sponsored nofollow noopener"${primary ? ` data-copy="${b64(primary.code)}" data-label="${esc(nameOf(primary))}"` : ''}>${esc(p.name)}</a><small>${esc(p.size)}</small></td><td class="n hot">${won(p.price)}</td><td class="n muted"><s>${won(p.rrp)}</s></td></tr>`).join('')}</tbody>
+</table>
+<p class="hint">제품을 누르면 ${primary ? `${esc(nameOf(primary))}가 복사되고 ` : ''}마이프로틴 상품 페이지가 열립니다.</p>
+</section>` : '';
+
 // ── 그래프 ──
 function gauge() {
   const lo = 33, hi = Math.max(48, Math.ceil(last.eff) + 2), W = 640, H = 100, pad = 16;
@@ -1484,6 +1495,7 @@ ${otherCodesBox}
   restHtml: `
 ${evBanner}
 ${postBand}
+${hotBand}
 ${priceGauge() ? `<section class="full">
 <h2>지금 사도 될까</h2>
 ${lowGauge()}
